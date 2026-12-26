@@ -6,7 +6,7 @@ import { generateGraph, GRAPH_SEED, GRID_ROWS, LEVEL_COLORS } from '@/lib/nameGr
  */
 
 export interface Panel {
-  label: string
+  label?: string
   /** Label colour. */
   ink: string
   /** An image in public/, drawn to cover the card on top of `draw`. */
@@ -14,6 +14,7 @@ export interface Panel {
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 }
 
+export const FONT = '"Space Grotesk Variable"'
 const INK = '#1F2A24'
 const SAND = '#F6E9CF'
 const GOLD = '#F2B632'
@@ -48,9 +49,38 @@ function wave(
   ctx.fill()
 }
 
+/** One step of a CI run: a rounded box with a tick and a name. */
+function job(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string,
+  tick: string
+) {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, 16)
+  ctx.fill()
+  const cx = x + 38
+  const cy = y + h / 2
+  disc(ctx, tick, cx, cy, 20)
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 5
+  ctx.beginPath()
+  ctx.moveTo(cx - 9, cy)
+  ctx.lineTo(cx - 2, cy + 7)
+  ctx.lineTo(cx + 9, cy - 7)
+  ctx.stroke()
+  ctx.fillStyle = '#ffffff'
+  ctx.font = `600 38px ${FONT}`
+  ctx.fillText(name, x + 70, cy + 12)
+}
+
 export const panels: Panel[] = [
   {
-    label: 'Low tide',
     ink: INK,
     draw(ctx, w, h) {
       fill(ctx, '#BFE6EE', w, h)
@@ -81,6 +111,7 @@ export const panels: Panel[] = [
     },
   },
   {
+    // Stand-in: to be replaced by an internship photo or a project screenshot.
     label: 'Golden hour',
     ink: '#ffffff',
     draw(ctx, w, h) {
@@ -102,23 +133,25 @@ export const panels: Panel[] = [
     label: 'Pipelines',
     ink: '#ffffff',
     draw(ctx, w, h) {
-      fill(ctx, INK, w, h)
-      const rows = [0.24, 0.48, 0.7]
-      ctx.lineWidth = 5
-      ctx.strokeStyle = '#4CC38A'
-      rows.forEach((y) => {
+      // A finished CI run: every check green, feeding one deploy.
+      fill(ctx, '#17211C', w, h)
+      const deploy = { x: 362, y: 112, w: 222, h: 96 }
+      const middle = deploy.y + deploy.h / 2
+      ;['lint', 'test', 'build'].forEach((name, i) => {
+        const y = 36 + i * 92
+        ctx.lineWidth = 5
+        ctx.strokeStyle = '#4CC38A'
         ctx.beginPath()
-        ctx.moveTo(w * 0.2, h * y)
-        ctx.bezierCurveTo(w * 0.36, h * y, w * 0.36, h * 0.48, w * 0.52, h * 0.48)
-        ctx.lineTo(w * 0.84, h * 0.48)
+        ctx.moveTo(236, y + 32)
+        ctx.bezierCurveTo(306, y + 32, 292, middle, deploy.x, middle)
         ctx.stroke()
-        disc(ctx, '#A7E3C4', w * 0.2, h * y, 15)
+        job(ctx, name, 32, y, 204, 64, '#2B3A32', '#2FA36B')
       })
-      disc(ctx, GOLD, w * 0.52, h * 0.48, 26)
-      disc(ctx, '#ffffff', w * 0.84, h * 0.48, 18)
+      job(ctx, 'deploy', deploy.x, deploy.y, deploy.w, deploy.h, '#2FA36B', INK)
     },
   },
   {
+    // Stand-in: to be replaced by an internship photo or a project screenshot.
     label: 'Roots',
     ink: '#ffffff',
     draw(ctx, w, h) {
@@ -146,27 +179,38 @@ export const panels: Panel[] = [
     label: 'Ship it',
     ink: INK,
     draw(ctx, w, h) {
-      fill(ctx, GOLD, w, h)
-      const lines = [
-        [0, 150, 70],
-        [1, 90, 170],
-        [2, 210, 60],
-        [2, 120, 0],
-        [1, 60, 120],
-      ]
-      lines.forEach(([indent, a, b], i) => {
-        const y = 44 + i * 42
-        const x = 44 + indent * 34
-        ctx.fillStyle = INK
-        ctx.beginPath()
-        ctx.roundRect(x, y, a, 18, 9)
-        ctx.fill()
-        if (!b) return
-        ctx.fillStyle = '#ffffff'
-        ctx.beginPath()
-        ctx.roundRect(x + a + 14, y, b, 18, 9)
-        ctx.fill()
+      // A cargo ship, loaded with containers and flying a release.
+      fill(ctx, '#FBE7B8', w, h)
+      disc(ctx, '#ffffff', w * 0.84, h * 0.2, 34)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(92, 118, 84, 138)
+      ctx.fillStyle = INK
+      for (let i = 0; i < 3; i++) ctx.fillRect(104 + i * 22, 134, 15, 15)
+      ctx.fillStyle = '#D9482B'
+      ctx.fillRect(112, 74, 34, 44)
+      const stacks = [3, 4, 3, 4, 2]
+      const colors = [GREEN, GOLD, '#D9482B', '#1F8FA3', '#4CC38A']
+      stacks.forEach((height, column) => {
+        for (let row = 0; row < height; row++) {
+          ctx.fillStyle = colors[(column * 2 + row * 3) % colors.length]
+          ctx.fillRect(190 + column * 66, 218 - row * 42, 62, 38)
+          ctx.fillStyle = 'rgb(0 0 0 / 0.16)'
+          for (let k = 1; k < 5; k++)
+            ctx.fillRect(190 + column * 66 + k * 12, 222 - row * 42, 3, 30)
+        }
       })
+      ctx.fillStyle = INK
+      ctx.beginPath()
+      ctx.moveTo(58, 256)
+      ctx.lineTo(572, 256)
+      ctx.lineTo(514, 352)
+      ctx.lineTo(96, 352)
+      ctx.fill()
+      ctx.fillStyle = '#ffffff'
+      ctx.font = `600 46px ${FONT}`
+      ctx.fillText('v1.0', 408, 318)
+      wave(ctx, '#46AFC0', w, h, h * 0.77, 0.4)
+      wave(ctx, '#BFE6EE', w, h, h * 0.86, 2.4)
     },
   },
 ]

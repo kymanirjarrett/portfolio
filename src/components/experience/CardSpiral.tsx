@@ -1,11 +1,21 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { DESKTOP_QUERY } from '@/hooks/useMediaQuery'
-import { buildTimeline, clamp, GAP, mix, smooth, spiralAt, type StopTimes } from '@/lib/spiral'
+import {
+  buildTimeline,
+  clamp,
+  clockAt,
+  endlessOf,
+  GAP,
+  mix,
+  smooth,
+  spiralAt,
+  type StopTimes,
+} from '@/lib/spiral'
 import { cn } from '@/lib/utils'
 import { CARD_H, CARD_W, EDGE, FLAT_AT, LOGO, PADDING, STAMP } from './cardSize'
-import Postcard, { type ExperienceStop } from './Postcard'
-import type { SpiralView } from './SpiralScene'
+import Postcard, { Stamp, type ExperienceStop } from './Postcard'
+import type { CardFace, SpiralView } from './SpiralScene'
 
 const SpiralScene = lazy(() => import('./SpiralScene'))
 
@@ -15,6 +25,22 @@ const PHONE_DOTS = 60
 const LOGO_BASE = 160
 /** How quickly the page catches up with the scroll. Higher is snappier. */
 const FOLLOW = 13
+
+/** Past the last stop the spiral never ends, and keeps finding one of these. */
+const FOUND: CardFace = { logo: '/mystery.svg', tint: '#FCEFCB' }
+const FOUND_LINES = [
+  "That's the last one, I promise.",
+  "There's nothing else, really.",
+  'Still scrolling? At this point, just email me.',
+]
+const FOUND_WIDTH = 460
+
+const PAPER =
+  'absolute left-0 top-0 origin-top-left rounded-[3px] border-white shadow-[0_2px_4px_rgb(31_42_36/0.08),0_28px_60px_-12px_rgb(31_42_36/0.35)]'
+const paper = (tint: string) => ({ backgroundColor: tint, borderWidth: EDGE })
+const LOGO_IMG =
+  'pointer-events-none absolute left-0 top-0 max-w-none origin-top-left object-contain'
+const LOGO_SIZE = { width: LOGO_BASE, height: LOGO_BASE }
 
 interface Layout extends Omit<SpiralView, 'state'> {
   times: StopTimes[]
@@ -43,15 +69,24 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
   const layout = useRef<Layout | null>(null)
   const view = useRef<SpiralView | null>(null)
   const requestFrame = useRef<(() => void) | null>(null)
+  /** Keeps the spiral going once the page has run out of scroll. */
+  const push = useRef<(delta: number) => void>(() => {})
+  const laps = useRef(0)
   const [active, setActive] = useState(0)
+  const [line, setLine] = useState(0)
   const [entered, setEntered] = useState(false)
   const onEnter = useCallback(() => setEntered(true), [])
   const lenis = useLenis()
 
-  const draw = useCallback((scroll: number) => {
+  const draw = useCallback((clock: number) => {
     const l = layout.current!
-    const state = spiralAt(l.times, scroll, l.height)
-    const { intro, open, position } = state
+    const state = spiralAt(l.times, clock, l.height)
+    const { intro, position } = state
+    // All found cards share one HTML card, since only one is ever open.
+    const count = cards.current.length - 1
+    const found = state.open.slice(count)
+    const open = [...state.open.slice(0, count), Math.max(...found)]
+    if (open[count] > 0) setLine((found.indexOf(open[count]) + laps.current) % FOUND_LINES.length)
 
     aside.current!.style.opacity = String(1 - clamp(intro * 2.5))
     nav.current!.style.opacity = String(clamp(intro * 2 - 1))
@@ -88,7 +123,7 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
         `translate(${logoX}px, ${logoY}px) scale(${size / LOGO_BASE})`
     })
 
-    setActive(clamp(Math.round(position / GAP), 0, l.times.length - 1))
+    setActive(clamp(Math.round(position / GAP), 0, count - 1))
     view.current = { ...l, state }
     requestFrame.current?.()
   }, [])
@@ -97,16 +132,27 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
     let frame = 0
     let last = 0
     let current = 0
+    let extra = 0
+    let endless = { from: 0, bottom: 0, lap: 0 }
     const target = () => Math.max(0, -trackRef.current!.getBoundingClientRect().top)
 
     // Ease towards the scroll position. This rounds off the steps of a mouse
     // wheel or trackpad, and stops by itself once it has caught up.
     function follow(now: number) {
-      const to = target()
+      const scroll = target()
+      if (scroll <= endless.from) extra = laps.current = 0
+      let to = clockAt(endless, scroll, extra)
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
       current += (to - current) * (1 - Math.exp(-FOLLOW * dt))
       if (Math.abs(to - current) < 0.3) current = to
+      // Two laps in, step back one. Everything on screen repeats, so it cannot be seen.
+      while (current >= endless.bottom + endless.lap * 2) {
+        current -= endless.lap
+        to -= endless.lap
+        extra -= endless.lap
+        laps.current++
+      }
       draw(current)
       frame = current === to ? 0 : requestAnimationFrame(follow)
     }
@@ -116,24 +162,35 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
       frame = requestAnimationFrame(follow)
     }
 
+    push.current = (delta) => {
+      // Never let a hard flick queue up more than a couple of screens of spinning.
+      const limit = Math.max(0, current - endless.bottom) + stageRef.current!.clientHeight * 2
+      extra = Math.min(extra + delta, limit)
+      onScroll()
+    }
+
     function measure() {
       const { clientWidth: width, clientHeight: height } = stageRef.current!
       const wide = window.matchMedia(DESKTOP_QUERY).matches
-      const w = wide ? Math.min(760, width * 0.56) : Math.min(560, width - 32)
-      const centerX = wide ? Math.min(width * 0.62, width - w / 2 - 40) : width / 2
+      const open = wide ? Math.min(760, width * 0.56) : Math.min(560, width - 32)
+      const centerX = wide ? Math.min(width * 0.62, width - open / 2 - 40) : width / 2
       const centerY = wide ? height / 2 : (height + PHONE_NAV - PHONE_DOTS) / 2
-      const boxes = cards.current.map((card) => {
+      const count = cards.current.length - 1
+      const boxes = cards.current.map((card, i) => {
         const paper = part(card!, 'paper')
+        const w = i < count ? open : Math.min(FOUND_WIDTH, open)
         paper.style.width = `${w}px`
         const room = wide ? height - 48 : height - PHONE_NAV - PHONE_DOTS - 16
         const scale = Math.min(1, room / paper.offsetHeight)
         const h = paper.offsetHeight * scale
         return { x: centerX - (w * scale) / 2, y: centerY - h / 2, w: w * scale, h, scale }
       })
-      const times = buildTimeline(boxes.length, height)
+      const times = buildTimeline(count, height)
+      endless = endlessOf(times, count)
       const unit = Math.min(height / 3.4, width / 2.1)
       layout.current = { width, height, wide, centerX, centerY, unit, times, boxes }
-      trackRef.current!.style.height = `${times[times.length - 1].closing + height}px`
+      trackRef.current!.style.height = `${endless.bottom + height}px`
+      extra = laps.current = 0
       current = target()
       draw(current)
     }
@@ -150,6 +207,23 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
       window.removeEventListener('scroll', onScroll)
     }
   }, [draw])
+
+  useEffect(() => {
+    if (!lenis) return
+    // Stops the page bouncing on phones while the spiral keeps turning.
+    const root = document.documentElement
+    root.style.overscrollBehaviorY = 'none'
+    const off = lenis.on('virtual-scroll', ({ deltaY, event }) => {
+      const atEnd = lenis.targetScroll >= lenis.limit - 1
+      if (deltaY <= 0 || !atEnd || lenis.isStopped || ('ctrlKey' in event && event.ctrlKey)) return
+      // Lifting a finger carries on for a moment, like a normal flick.
+      push.current(event.type === 'touchend' ? deltaY * 12 : deltaY)
+    })
+    return () => {
+      off()
+      root.style.overscrollBehaviorY = ''
+    }
+  }, [lenis])
 
   // Lenis caches the page height, which measuring has just changed.
   useEffect(() => lenis?.resize(), [lenis])
@@ -169,14 +243,20 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
         <h1 className="sr-only">Experience</h1>
 
         <Suspense fallback={null}>
-          <SpiralScene stops={stops} view={view} requestFrame={requestFrame} onEnter={onEnter} />
+          <SpiralScene
+            stops={stops}
+            found={FOUND}
+            view={view}
+            requestFrame={requestFrame}
+            onEnter={onEnter}
+          />
         </Suspense>
 
         <div ref={aside} className="absolute right-gutter top-24 lg:top-7">
           {entered && (
-            <p className="enter-up max-w-[13rem] text-right font-display text-body leading-snug [--delay:900ms]">
-              Two majors, three internships, one spiral.
-              <span className="mt-1 block text-muted">Scroll to unwind it.</span>
+            <p className="enter-up max-w-[17rem] text-right font-display text-body leading-snug [--delay:900ms]">
+              I've picked up a thing or two.
+              <span className="mt-1 block text-muted">Scroll to unwind my journey.</span>
             </p>
           )}
         </div>
@@ -192,22 +272,30 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
             onFocus={() => active !== i && goTo(i)}
             className="absolute left-0 top-0 opacity-0"
           >
-            <div
-              data-part="paper"
-              className="absolute left-0 top-0 origin-top-left rounded-[3px] border-white shadow-[0_2px_4px_rgb(31_42_36/0.08),0_28px_60px_-12px_rgb(31_42_36/0.35)]"
-              style={{ backgroundColor: stop.tint, borderWidth: EDGE }}
-            >
+            <div data-part="paper" className={PAPER} style={paper(stop.tint)}>
               <Postcard stop={stop} />
             </div>
-            <img
-              data-part="logo"
-              src={stop.logo}
-              alt=""
-              className="pointer-events-none absolute left-0 top-0 max-w-none origin-top-left object-contain"
-              style={{ width: LOGO_BASE, height: LOGO_BASE }}
-            />
+            <img data-part="logo" src={stop.logo} alt="" className={LOGO_IMG} style={LOGO_SIZE} />
           </article>
         ))}
+
+        <div
+          ref={(el) => {
+            cards.current[stops.length] = el
+          }}
+          data-testid="found-card"
+          className="absolute left-0 top-0 opacity-0"
+        >
+          <div data-part="paper" className={PAPER} style={paper(FOUND.tint)}>
+            <div data-part="content" className="relative" style={{ padding: PADDING }}>
+              <Stamp year="????" />
+              <p className="flex min-h-[3.42em] items-end pt-[104px] font-display text-[clamp(1.375rem,1rem+1.5vw,2.25rem)] font-medium leading-[1.14] tracking-[-0.02em] [box-sizing:content-box]">
+                {FOUND_LINES[line]}
+              </p>
+            </div>
+          </div>
+          <img data-part="logo" src={FOUND.logo} alt="" className={LOGO_IMG} style={LOGO_SIZE} />
+        </div>
 
         <nav
           ref={nav}

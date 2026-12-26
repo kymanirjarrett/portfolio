@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { clamp, GAP, mix, smooth, type SpiralState } from '@/lib/spiral'
+import { clamp, ENDLESS_GAP, frontsOf, mix, smooth, type SpiralState } from '@/lib/spiral'
 import { CARD_H, CARD_W, FLAT_AT } from './cardSize'
-import { panels } from './panelArt'
-import type { ExperienceStop } from './Postcard'
+import { FONT, panels } from './panelArt'
 
 /*
  * The spiral and the title it winds through. It only draws: scroll and layout
  * live in CardSpiral, which writes a SpiralView and asks for a frame. Once the
  * entrance has played, nothing renders while nothing moves.
  */
+
+/** What a stop's 3D card shows. */
+export interface CardFace {
+  logo: string
+  tint: string
+}
 
 export interface SpiralView {
   state: SpiralState
@@ -42,7 +47,6 @@ const LIFT = 1.4
 const FRONT = new THREE.Vector3(0, 0, RADIUS + LIFT)
 const TEXTURE_W = 640
 const TEXTURE_H = Math.round((TEXTURE_W * CARD_H) / CARD_W)
-const FONT = '"Space Grotesk Variable"'
 
 const easeOut = (t: number) => 1 - (1 - clamp(t)) ** 4
 
@@ -85,7 +89,7 @@ class BendyPlane extends THREE.PlaneGeometry {
 
 interface Card {
   index: number
-  /** Which stop this card carries, or -1 for scenery. */
+  /** Which stop this card carries, found cards included, or -1 for scenery. */
   stop: number
   group: THREE.Group
   face: BendyPlane
@@ -129,7 +133,7 @@ function loadImage(src: string) {
 
 const BORDER = 12
 
-function stopTexture(stop: ExperienceStop, image: HTMLImageElement) {
+function stopTexture(stop: CardFace, image: HTMLImageElement) {
   return canvasTexture(TEXTURE_W, TEXTURE_H, (ctx) => {
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, TEXTURE_W, TEXTURE_H)
@@ -163,12 +167,13 @@ function panelTexture(n: number, image?: HTMLImageElement) {
     }
     ctx.fillStyle = panel.ink
     ctx.font = `500 40px ${FONT}`
-    ctx.fillText(panel.label, 24, h - 24)
+    if (panel.label) ctx.fillText(panel.label, 24, h - 24)
   })
 }
 
 function makeCards(stopCount: number, shadowMap: THREE.Texture): Card[] {
-  const last = (stopCount - 1) * GAP
+  const fronts = frontsOf(stopCount)
+  const last = fronts[fronts.length - 1]
   const shadowMaterial = new THREE.MeshBasicMaterial({
     map: shadowMap,
     transparent: true,
@@ -177,7 +182,7 @@ function makeCards(stopCount: number, shadowMap: THREE.Texture): Card[] {
   })
   return Array.from({ length: last + EXTRA * 2 + 1 }, (_, n) => {
     const index = n - EXTRA
-    const stop = index >= 0 && index <= last && index % GAP === 0 ? index / GAP : -1
+    const stop = fronts.indexOf(index)
     const face = new BendyPlane(CARD_W, CARD_H)
     const shadow = new BendyPlane(CARD_W * 1.42, CARD_H * 1.65)
     const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
@@ -210,7 +215,9 @@ function titleTexture(width: number, wide: boolean) {
 }
 
 interface SpiralSceneProps {
-  stops: ExperienceStop[]
+  stops: CardFace[]
+  /** The face shared by every card found after the last stop. */
+  found: CardFace
   view: MutableRefObject<SpiralView | null>
   /** Filled in with a function that asks for one new frame. */
   requestFrame: MutableRefObject<(() => void) | null>
@@ -218,7 +225,7 @@ interface SpiralSceneProps {
   onEnter: () => void
 }
 
-function Spiral({ stops, view, requestFrame, onEnter }: SpiralSceneProps) {
+function Spiral({ stops, found, view, requestFrame, onEnter }: SpiralSceneProps) {
   const invalidate = useThree((s) => s.invalidate)
   const width = useThree((s) => s.size.width)
   const shadowMap = useMemo(shadowTexture, [])
@@ -241,16 +248,20 @@ function Spiral({ stops, view, requestFrame, onEnter }: SpiralSceneProps) {
     // A picture that fails to load leaves a plain card rather than no page.
     const load = (src?: string) => (src ? loadImage(src).catch(() => undefined) : undefined)
     Promise.all([
-      Promise.all(stops.map((s) => load(s.logo))),
+      Promise.all([...stops, found].map((s) => load(s.logo))),
       Promise.all(panels.map((p) => load(p.src))),
       document.fonts.load(`600 100px ${FONT}`),
     ]).then(([logos, pictures]) => {
       if (!live) return
       const art = pictures.map((image, n) => panelTexture(n, image))
-      const faces = logos.map((image, i) => (image ? stopTexture(stops[i], image) : null))
+      const faces = logos.map((image, i) => (image ? stopTexture(stops[i] ?? found, image) : null))
       textures.push(...art, ...faces.filter((t) => t !== null))
       cards.forEach(({ index, stop, material }) => {
-        material.map = stop >= 0 ? faces[stop] : art[(index + EXTRA) % art.length]
+        // Scenery repeats every ENDLESS_GAP cards, which is what lets the end loop.
+        material.map =
+          stop >= 0
+            ? faces[Math.min(stop, stops.length)]
+            : art[((index + ENDLESS_GAP * 2) % ENDLESS_GAP) % art.length]
         material.needsUpdate = true
       })
       entered.current = Math.max(0, entered.current)
@@ -261,7 +272,7 @@ function Spiral({ stops, view, requestFrame, onEnter }: SpiralSceneProps) {
       live = false
       textures.forEach((t) => t.dispose())
     }
-  }, [cards, stops, invalidate, onEnter])
+  }, [cards, stops, found, invalidate, onEnter])
 
   useEffect(
     () => () => {

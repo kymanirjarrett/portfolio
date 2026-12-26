@@ -21,9 +21,10 @@ const educationStop: ExperienceStop = {
     ...education.degrees.map((d) => (
       <>
         {d.name}
-        {d.track && <span className="block text-ink/70">{d.track} track</span>}
+        {d.track && <span className="block text-ink/70">{d.track}</span>}
       </>
     )),
+    education.honors,
     `${education.gpa} GPA, graduating ${education.graduation}`,
   ],
   year: lastYear(education.graduation),
@@ -46,8 +47,8 @@ function roleStop(item: ExperienceItem): ExperienceStop {
   }
 }
 
-// Story order: education first, then each role from oldest to newest.
-const stops = [educationStop, ...[...experience].reverse().map(roleStop)]
+// Education first, then each role, most recent first.
+const stops = [educationStop, ...experience.map(roleStop)]
 
 export default function ExperiencePage() {
   const reduced = useReducedMotion()

@@ -29,7 +29,7 @@ const PERFORATED = {
     'radial-gradient(circle at 5.5px 5.5px, transparent 3px, #fff 3.4px) -5.5px -5.5px / 11px 11px',
 }
 
-function Stamp({ year }: { year: string }) {
+export function Stamp({ year }: { year: string }) {
   return (
     <div
       aria-hidden="true"

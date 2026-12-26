@@ -17,6 +17,7 @@ export interface Education {
   gpa: string
   /** Semesters on the Dean's List, oldest first. */
   deansList: string[]
+  honors: string
 }
 
 export const education: Education = {
@@ -24,7 +25,7 @@ export const education: Education = {
   url: 'https://www.uc.edu',
   logo: '/logos/uc.png',
   tint: '#FCEFCB',
-  line: 'Two majors: one to build software, one to know how it gets broken into.',
+  line: 'Two majors on paper. Real impact off it, through the student orgs I help lead.',
   degrees: [
     { name: 'B.Sc. in Information Technology', track: 'Software Application Development' },
     { name: 'B.Sc. in Cybersecurity' },
@@ -32,4 +33,5 @@ export const education: Education = {
   graduation: 'May 2028',
   gpa: '3.7',
   deansList: ['Fall 2024', 'Summer 2025', 'Spring 2026', 'Fall 2026'],
+  honors: 'University Honors Program',
 }

@@ -15,21 +15,22 @@ function renderPage() {
 }
 
 describe('ExperiencePage', () => {
-  it('tells the story in order: education, then roles from oldest to newest', () => {
+  it('lists education first, then roles from newest to oldest', () => {
     renderPage()
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(headings).toEqual([
       'University of Cincinnati',
-      'Toyz Electronics',
-      'UC IT Solutions Center',
       'The J.M. Smucker Company',
+      'UC IT Solutions Center',
+      'Toyz Electronics',
     ])
   })
 
-  it('spells out both majors, the track, graduation, GPA, and every Dean’s List semester', () => {
+  it('spells out both majors, the track, honors, graduation, GPA, and every Dean’s List semester', () => {
     renderPage()
     expect(screen.getByText('B.Sc. in Information Technology')).toBeInTheDocument()
-    expect(screen.getByText('Software Application Development track')).toBeInTheDocument()
+    expect(screen.getByText('Software Application Development')).toBeInTheDocument()
+    expect(screen.getByText('University Honors Program')).toBeInTheDocument()
     expect(screen.getByText('B.Sc. in Cybersecurity')).toBeInTheDocument()
     expect(screen.getByText('3.7 GPA, graduating May 2028')).toBeInTheDocument()
     for (const semester of ['Fall 2024', 'Summer 2025', 'Spring 2026', 'Fall 2026']) {
