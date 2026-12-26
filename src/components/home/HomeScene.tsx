@@ -35,13 +35,14 @@ export function SceneCanvas({ active, reduced }: SceneCanvasProps) {
 interface NameViewProps {
   graph: boolean
   reduced: boolean
+  onReady: () => void
   className?: string
 }
 
-export function NameView({ graph, reduced, className }: NameViewProps) {
+export function NameView({ graph, reduced, onReady, className }: NameViewProps) {
   return (
     <View className={className}>
-      <NameBlocks graph={graph} reduced={reduced} />
+      <NameBlocks graph={graph} reduced={reduced} onReady={onReady} />
     </View>
   )
 }

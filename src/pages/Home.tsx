@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import NameGrid2D from '@/components/home/NameGrid2D'
 import { useIdleStage } from '@/hooks/useIdleStage'
@@ -49,7 +49,9 @@ export default function Home() {
   const wide = useMediaQuery('(min-width: 768px)')
   const onScreen = useInViewport(mainRef)
   const visible = usePageVisible()
-  const { graph, handlers } = useNameToggle()
+  const [nameReady, setNameReady] = useState(false)
+  const onNameReady = useCallback(() => setNameReady(true), [])
+  const { graph, handlers } = useNameToggle(!reduced && (nameReady || !webGL))
   // 1: canvas and name, 2: palm. Each mounts in its own idle period.
   const stage = useIdleStage(2, webGL)
 
@@ -75,7 +77,7 @@ export default function Home() {
       className="relative isolate min-h-[100svh] overflow-hidden bg-gradient-to-b from-sky-deep from-0% via-sky via-40% to-canvas to-90%"
     >
       {/* Scenery sits behind the text (z-0); the canvas covers the whole hero. */}
-      <div aria-hidden="true" className="absolute inset-0 z-0">
+      <div aria-hidden="true" className="enter-palm absolute inset-0 z-0">
         {webGL && wide && stage >= 2 ? (
           <Suspense fallback={poster}>
             <PalmView reduced={reduced} className="absolute bottom-0 right-0 h-[94%] w-[44vw]" />
@@ -97,7 +99,7 @@ export default function Home() {
         <div className="col-span-12 lg:col-span-7">
           <h1
             id="home-heading"
-            className="font-display text-[clamp(1.75rem,1.2rem+2vw,3rem)] font-semibold leading-tight tracking-[-0.02em]"
+            className="enter-up font-display text-[clamp(1.75rem,1.2rem+2vw,3rem)] font-semibold leading-tight tracking-[-0.02em]"
           >
             Hey, I'm<span className="sr-only"> Kymani Jarrett</span>
           </h1>
@@ -114,7 +116,12 @@ export default function Home() {
           >
             {webGL && stage >= 1 ? (
               <Suspense fallback={nameGrid}>
-                <NameView graph={graph} reduced={reduced} className="absolute inset-0" />
+                <NameView
+                  graph={graph}
+                  reduced={reduced}
+                  onReady={onNameReady}
+                  className="absolute inset-0"
+                />
               </Suspense>
             ) : (
               nameGrid
@@ -122,26 +129,28 @@ export default function Home() {
           </div>
 
           <div className="mt-6 max-w-[56ch] space-y-3 text-lead">
-            <p>
-              Your friendly neighborhood Jamaican software engineer studying IT and Cybersecurity at
-              the <External href="https://www.uc.edu">University of Cincinnati</External>.
+            <p className="enter-up [--delay:250ms]">
+              Software engineer with Jamaican roots, hence the palm tree. I study IT and
+              Cybersecurity at the{' '}
+              <External href="https://www.uc.edu">University of Cincinnati</External>.
             </p>
-            <p>
+            <p className="enter-up [--delay:360ms]">
               Previously a Software Engineer Intern at{' '}
-              <External href="https://www.jmsmucker.com">The J.M. Smucker Co.</External>, where I
-              shipped keyless CI/CD and data pipelines on AWS.
+              <External href="https://www.jmsmucker.com">The J.M. Smucker Co.</External>, I shipped
+              keyless CI/CD and data pipelines on AWS.
             </p>
-            <p>
+            <p className="enter-up [--delay:470ms]">
               Before that, I built full-stack apps for Fortune 500 clients at the{' '}
               <External href="https://www.cech.uc.edu/Academics/school-of-information-technology/centers/itsolutionscenter.html">
                 UC IT Solutions Center
               </External>
               .
             </p>
-            <p>
+            <p className="enter-up [--delay:580ms]">
               Outside of work, I'm building <Internal to="/projects">projects</Internal> that
-              improve the lives of those around me, and leading corporate outreach for{' '}
-              <External href="https://www.colorstack.org">ColorStack</External> at UC.
+              improve the lives of those around me, and leading organizations like{' '}
+              <External href="https://www.colorstack.org">ColorStack@UC</External> and{' '}
+              <Internal to="/leadership">Bearcat Buddies</Internal>.
             </p>
           </div>
         </div>
