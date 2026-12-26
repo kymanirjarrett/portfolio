@@ -56,6 +56,7 @@
     *,
     *::before,
     *::after {
+      animation-delay: 0s !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -84,6 +85,42 @@
         linear-gradient(to bottom, transparent 4rem, black 30%, black 70%, transparent);
       mask-composite: intersect;
     }
+  }
+
+  /* Inner pages leave room for the nav rail on large screens. */
+  @media (min-width: 1024px) {
+    .with-rail {
+      padding-left: 11.5rem;
+    }
+  }
+
+  /* Entrances. They run once, when a page mounts, and only move on the compositor.
+     Fill is `backwards`, so nothing is left behind once they end. */
+  .enter-up {
+    animation: enter-up 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+  .enter-down {
+    animation: enter-down 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .enter-side {
+    animation: enter-side 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+  /* Palm: sways in from the edge of the beach. */
+  .enter-palm {
+    transform-origin: 80% 100%;
+    animation: enter-palm 1300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* Projects: each word drops into place like a building block. */
+  .enter-drop {
+    animation: enter-drop 720ms cubic-bezier(0.34, 1.4, 0.5, 1) var(--delay, 0ms) backwards;
+  }
+  /* Leadership: the page opens outwards, like a ripple. */
+  .enter-ripple {
+    animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
+  }
+  /* Case studies: the title is uncovered left to right, like a highlighter. */
+  .enter-wipe {
+    animation: enter-wipe 900ms cubic-bezier(0.65, 0, 0.2, 1) var(--delay, 0ms) backwards;
   }
 
   .heading-display {
@@ -115,5 +152,52 @@
 
   .link-inline {
     @apply font-medium text-accent underline decoration-accent/40 transition-colors hover:decoration-accent;
+  }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+@keyframes enter-side {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes enter-palm {
+  from {
+    opacity: 0;
+    transform: translateX(18%) rotate(5deg);
+  }
+}
+@keyframes enter-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.9em) rotate(-7deg);
+  }
+}
+@keyframes enter-ripple {
+  from {
+    clip-path: circle(0 at 22% 30vh);
+  }
+  to {
+    clip-path: circle(150vmax at 22% 30vh);
+  }
+}
+@keyframes enter-wipe {
+  from {
+    clip-path: inset(-10% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-10% -5% -20% 0);
   }
 }

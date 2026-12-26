@@ -86,8 +86,8 @@ const decisions = [
 
 export default function VigilCaseStudy() {
   return (
-    <main id="main-content">
-      <PageHeader title="Vigil" back={{ label: 'Back to projects', to: '/projects' }}>
+    <main id="main-content" className="with-rail">
+      <PageHeader title="Vigil" back={{ label: 'Back to projects', to: '/projects' }} enter="wipe">
         <p className="col-span-12 font-display text-lead font-medium text-muted">{vigil.kind}</p>
         <p className="col-span-12 max-w-measure text-lead lg:col-span-8">{vigil.description}</p>
         <div className="col-span-12 flex flex-wrap gap-3 pt-2">

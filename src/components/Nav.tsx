@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import PixelMark from '@/components/PixelMark'
@@ -40,6 +40,7 @@ export default function Nav() {
   }
 
   const shortcut = apple ? '⌘K' : 'Ctrl K'
+  const home = location.pathname === '/'
 
   return (
     <header
@@ -47,12 +48,60 @@ export default function Nav() {
         'fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-300',
         // Solid everywhere but the homepage, whose hero is designed to sit under a
         // clear nav; elsewhere content scrolls beneath it.
-        scrolled || menuOpen || location.pathname !== '/'
+        scrolled || menuOpen || !home
           ? 'bg-canvas/90 shadow-[0_1px_0_rgb(31_42_36/0.08)] backdrop-blur-sm'
-          : 'bg-transparent'
+          : 'bg-transparent',
+        // Inner pages swap the bar for a rail down the left side on large screens.
+        !home && 'lg:right-auto lg:bg-transparent lg:shadow-none lg:backdrop-blur-none'
       )}
     >
-      <nav aria-label="Main" className="flex h-16 items-center justify-between px-gutter">
+      {!home && (
+        <nav aria-label="Main" className="hidden pl-gutter pt-6 lg:block">
+          <div className="enter-side flex items-center gap-3">
+            <Tooltip label="Home" align="start">
+              <Link
+                to="/"
+                aria-label="Kymani Jarrett, home"
+                className="-m-2 rounded-md p-2 text-ink transition-colors hover:text-accent"
+              >
+                <PixelMark className="h-6 w-auto" />
+              </Link>
+            </Tooltip>
+            <SocialLinks size={18} />
+          </div>
+          <ul className="mt-4">
+            {navItems.map(({ label, href }, i) => (
+              <li
+                key={href}
+                className="enter-side"
+                style={{ '--delay': `${(i + 1) * 80}ms` } as CSSProperties}
+              >
+                <Link
+                  to={href}
+                  aria-current={isCurrent(href) ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-2 py-0.5 font-display transition-colors',
+                    isCurrent(href) ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
+                  )}
+                >
+                  {label}
+                  {isCurrent(href) && (
+                    <span aria-hidden="true" className="h-3.5 w-0.5 rounded-full bg-accent" />
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      <nav
+        aria-label="Main"
+        className={cn(
+          'enter-down flex h-16 items-center justify-between px-gutter',
+          !home && 'lg:hidden'
+        )}
+      >
         <Tooltip label="Home" align="start">
           <Link
             to="/"
@@ -63,7 +112,7 @@ export default function Nav() {
           </Link>
         </Tooltip>
 
-        <div className="hidden items-center gap-8 md:flex">
+        <div className={cn('hidden items-center gap-8', home && 'md:flex')}>
           <ul className="flex items-center gap-7">
             {navItems.map(({ label, href }) => (
               <li key={href}>
@@ -102,7 +151,7 @@ export default function Nav() {
 
         <button
           type="button"
-          className="-mr-2 p-2 text-ink md:hidden"
+          className={cn('-mr-2 p-2 text-ink', home ? 'md:hidden' : 'lg:hidden')}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
@@ -113,7 +162,13 @@ export default function Nav() {
       </nav>
 
       {menuOpen && (
-        <div id="mobile-menu" className="border-t border-ink/10 px-gutter pb-8 pt-4 md:hidden">
+        <div
+          id="mobile-menu"
+          className={cn(
+            'border-t border-ink/10 px-gutter pb-8 pt-4',
+            home ? 'md:hidden' : 'lg:hidden'
+          )}
+        >
           <ul className="mb-6 flex flex-col">
             {navItems.map(({ label, href }) => (
               <li key={href}>

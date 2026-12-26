@@ -52,8 +52,12 @@ const targets = [
 
 export default function ClausifyCaseStudy() {
   return (
-    <main id="main-content">
-      <PageHeader title="Clausify" back={{ label: 'Back to projects', to: '/projects' }}>
+    <main id="main-content" className="with-rail">
+      <PageHeader
+        title="Clausify"
+        back={{ label: 'Back to projects', to: '/projects' }}
+        enter="wipe"
+      >
         <div className="col-span-12 flex flex-wrap items-center gap-4">
           <p className="font-display text-lead font-medium text-muted">{clausify.kind}</p>
           <StatusMarker />
