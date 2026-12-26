@@ -111,9 +111,26 @@ test('experience spiral keeps going after the last role, and scrolls straight ba
     .toBeGreaterThan(1)
   await expect(last).toHaveCSS('opacity', '0')
 
-  // One stop's worth of scrolling finds the last role again.
-  await page.mouse.wheel(0, -900 * 3)
+  // Turning back leads straight to the last role, without another found card opening.
+  await page.evaluate(() => {
+    const opacity = (el: Element | null) => Number((el as HTMLElement).style.opacity)
+    const joke = document.querySelector('[data-testid="found-card"]')
+    const role = document.querySelector('[aria-labelledby="stop-toyz"]')
+    let shut = false
+    const from = window.scrollY
+    const watch = () => {
+      if (opacity(role) > 0) return
+      if (window.scrollY < from) {
+        if (opacity(joke) === 0) shut = true
+        else if (shut) document.body.dataset.jokeReopened = 'true'
+      }
+      requestAnimationFrame(watch)
+    }
+    watch()
+  })
+  await page.mouse.wheel(0, -900 * 1.9)
   await expect(last).toHaveCSS('opacity', '1')
+  await expect(page.locator('body')).not.toHaveAttribute('data-joke-reopened')
 })
 
 test('a page plays out before the next one arrives', async ({ page }) => {

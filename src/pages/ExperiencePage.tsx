@@ -21,7 +21,7 @@ const educationStop: ExperienceStop = {
     ...education.degrees.map((d) => (
       <>
         {d.name}
-        {d.track && <span className="block text-ink/70">{d.track}</span>}
+        {d.track && <span className="block text-[0.75rem] text-ink/70">{d.track}</span>}
       </>
     )),
     education.honors,
@@ -69,6 +69,7 @@ export default function ExperiencePage() {
           {stops.map((stop) => (
             <article
               key={stop.id}
+              data-exit
               aria-labelledby={`stop-${stop.id}`}
               className="relative rounded-[3px]"
               style={{ backgroundColor: stop.tint }}

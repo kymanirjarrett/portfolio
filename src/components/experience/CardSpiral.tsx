@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useIsPresent } from 'motion/react'
 import { useLenis } from 'lenis/react'
+import { anotherLine } from '@/data/foundLines'
 import { DESKTOP_QUERY } from '@/hooks/useMediaQuery'
 import {
   buildTimeline,
@@ -10,11 +12,13 @@ import {
   mix,
   smooth,
   spiralAt,
+  type Endless,
   type StopTimes,
 } from '@/lib/spiral'
 import { cn } from '@/lib/utils'
 import { CARD_H, CARD_W, EDGE, FLAT_AT, LOGO, PADDING, STAMP } from './cardSize'
-import Postcard, { Stamp, type ExperienceStop } from './Postcard'
+import FoundCard from './FoundCard'
+import Postcard, { type ExperienceStop } from './Postcard'
 import type { CardFace, SpiralView } from './SpiralScene'
 
 const SpiralScene = lazy(() => import('./SpiralScene'))
@@ -26,14 +30,9 @@ const LOGO_BASE = 160
 /** How quickly the page catches up with the scroll. Higher is snappier. */
 const FOLLOW = 13
 
-/** Past the last stop the spiral never ends, and keeps finding one of these. */
 const FOUND: CardFace = { logo: '/mystery.svg', tint: '#FCEFCB' }
-const FOUND_LINES = [
-  "That's the last one, I promise.",
-  "There's nothing else, really.",
-  'Still scrolling? At this point, just email me.',
-]
-const FOUND_WIDTH = 460
+/** How fast a found card folds away when the visitor turns back, per second. */
+const FOLD = 2.4
 
 const PAPER =
   'absolute left-0 top-0 origin-top-left rounded-[3px] border-white shadow-[0_2px_4px_rgb(31_42_36/0.08),0_28px_60px_-12px_rgb(31_42_36/0.35)]'
@@ -42,7 +41,7 @@ const LOGO_IMG =
   'pointer-events-none absolute left-0 top-0 max-w-none origin-top-left object-contain'
 const LOGO_SIZE = { width: LOGO_BASE, height: LOGO_BASE }
 
-interface Layout extends Omit<SpiralView, 'state'> {
+interface Layout extends Omit<SpiralView, 'state' | 'found' | 'leavingAt'> {
   times: StopTimes[]
   /** Where each open postcard sits. `scale` is below 1 when it is taller than the screen. */
   boxes: { x: number; y: number; w: number; h: number; scale: number }[]
@@ -71,22 +70,29 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
   const requestFrame = useRef<(() => void) | null>(null)
   /** Keeps the spiral going once the page has run out of scroll. */
   const push = useRef<(delta: number) => void>(() => {})
-  const laps = useRef(0)
+  const leavingAt = useRef(0)
+  const present = useIsPresent()
   const [active, setActive] = useState(0)
-  const [line, setLine] = useState(0)
+  const [line, setLine] = useState(() => anotherLine(0))
   const [entered, setEntered] = useState(false)
   const onEnter = useCallback(() => setEntered(true), [])
   const lenis = useLenis()
 
-  const draw = useCallback((clock: number) => {
+  useLayoutEffect(() => {
+    leavingAt.current = present ? 0 : performance.now()
+    if (view.current) view.current.leavingAt = leavingAt.current
+    requestFrame.current?.()
+  }, [present])
+
+  /** `found` is 1 while found cards may open, and falls to 0 as they fold away and leave. */
+  const draw = useCallback((clock: number, found: number) => {
     const l = layout.current!
     const state = spiralAt(l.times, clock, l.height)
     const { intro, position } = state
-    // All found cards share one HTML card, since only one is ever open.
     const count = cards.current.length - 1
-    const found = state.open.slice(count)
-    const open = [...state.open.slice(0, count), Math.max(...found)]
-    if (open[count] > 0) setLine((found.indexOf(open[count]) + laps.current) % FOUND_LINES.length)
+    // First the card folds shut, then its 3D twin shrinks out of the spiral.
+    state.open[count] *= clamp((found - 0.4) / 0.6)
+    const { open } = state
 
     aside.current!.style.opacity = String(1 - clamp(intro * 2.5))
     nav.current!.style.opacity = String(clamp(intro * 2 - 1))
@@ -124,7 +130,7 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
     })
 
     setActive(clamp(Math.round(position / GAP), 0, count - 1))
-    view.current = { ...l, state }
+    view.current = { ...l, state, found: clamp(found / 0.4), leavingAt: leavingAt.current }
     requestFrame.current?.()
   }, [])
 
@@ -133,28 +139,49 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
     let last = 0
     let current = 0
     let extra = 0
-    let endless = { from: 0, bottom: 0, lap: 0 }
+    let endless: Endless = { from: 0, bottom: 0, turn: 0, lap: 0 }
+    let lastScroll = 0
+    let turnedBack = false
+    let found = 1
+    /** A found card has been seen, so the next one needs a new line. */
+    let used = false
     const target = () => Math.max(0, -trackRef.current!.getBoundingClientRect().top)
 
     // Ease towards the scroll position. This rounds off the steps of a mouse
     // wheel or trackpad, and stops by itself once it has caught up.
     function follow(now: number) {
       const scroll = target()
-      if (scroll <= endless.from) extra = laps.current = 0
-      let to = clockAt(endless, scroll, extra)
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
+      const { from, bottom, turn, lap } = endless
+      if (scroll < lastScroll && !turnedBack) {
+        turnedBack = true
+        // Start back from what is on screen, not from where the spiral was heading.
+        const left = (scroll - from) / (bottom - from)
+        if (left > 0.5) extra = Math.min(extra, from + (current - from) / left - bottom)
+      } else if (scroll > lastScroll) turnedBack = false
+      lastScroll = scroll
+      if (scroll <= from) extra = 0
+
+      let to = clockAt(endless, scroll, extra)
       current += (to - current) * (1 - Math.exp(-FOLLOW * dt))
       if (Math.abs(to - current) < 0.3) current = to
-      // Two laps in, step back one. Everything on screen repeats, so it cannot be seen.
-      while (current >= endless.bottom + endless.lap * 2) {
-        current -= endless.lap
-        to -= endless.lap
-        extra -= endless.lap
-        laps.current++
+      while (current >= turn) {
+        current -= lap
+        to -= lap
+        extra -= lap
       }
-      draw(current)
-      frame = current === to ? 0 : requestAnimationFrame(follow)
+      const wanted = turnedBack ? 0 : 1
+      const step = FOLD * dt
+      found = Math.abs(wanted - found) <= step ? wanted : found + Math.sign(wanted - found) * step
+
+      if (current > bottom) used = true
+      else if (used) {
+        used = false
+        setLine(anotherLine)
+      }
+      draw(current, found)
+      frame = current === to && found === wanted ? 0 : requestAnimationFrame(follow)
     }
     function onScroll() {
       if (frame) return
@@ -164,7 +191,8 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
 
     push.current = (delta) => {
       // Never let a hard flick queue up more than a couple of screens of spinning.
-      const limit = Math.max(0, current - endless.bottom) + stageRef.current!.clientHeight * 2
+      const limit = current - endless.bottom + stageRef.current!.clientHeight * 2
+      turnedBack = false
       extra = Math.min(extra + delta, limit)
       onScroll()
     }
@@ -172,27 +200,30 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
     function measure() {
       const { clientWidth: width, clientHeight: height } = stageRef.current!
       const wide = window.matchMedia(DESKTOP_QUERY).matches
-      const open = wide ? Math.min(760, width * 0.56) : Math.min(560, width - 32)
-      const centerX = wide ? Math.min(width * 0.62, width - open / 2 - 40) : width / 2
+      const w = wide ? Math.min(760, width * 0.56) : Math.min(560, width - 32)
+      const centerX = wide ? Math.min(width * 0.62, width - w / 2 - 40) : width / 2
       const centerY = wide ? height / 2 : (height + PHONE_NAV - PHONE_DOTS) / 2
       const count = cards.current.length - 1
+      let lastHeight = 0
       const boxes = cards.current.map((card, i) => {
         const paper = part(card!, 'paper')
-        const w = i < count ? open : Math.min(FOUND_WIDTH, open)
         paper.style.width = `${w}px`
+        // Found cards have little to say, so they borrow the last stop's height.
+        if (i === count) paper.style.height = `${lastHeight}px`
+        lastHeight = paper.offsetHeight
         const room = wide ? height - 48 : height - PHONE_NAV - PHONE_DOTS - 16
         const scale = Math.min(1, room / paper.offsetHeight)
         const h = paper.offsetHeight * scale
         return { x: centerX - (w * scale) / 2, y: centerY - h / 2, w: w * scale, h, scale }
       })
       const times = buildTimeline(count, height)
-      endless = endlessOf(times, count)
+      endless = endlessOf(times, count, height)
       const unit = Math.min(height / 3.4, width / 2.1)
       layout.current = { width, height, wide, centerX, centerY, unit, times, boxes }
       trackRef.current!.style.height = `${endless.bottom + height}px`
-      extra = laps.current = 0
-      current = target()
-      draw(current)
+      extra = 0
+      current = lastScroll = target()
+      draw(current, found)
     }
 
     measure()
@@ -268,6 +299,7 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
               cards.current[i] = el
             }}
             aria-labelledby={`stop-${stop.id}`}
+            data-exit
             // Tabbing to a link in a folded card opens that card.
             onFocus={() => active !== i && goTo(i)}
             className="absolute left-0 top-0 opacity-0"
@@ -284,15 +316,11 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
             cards.current[stops.length] = el
           }}
           data-testid="found-card"
+          data-exit
           className="absolute left-0 top-0 opacity-0"
         >
           <div data-part="paper" className={PAPER} style={paper(FOUND.tint)}>
-            <div data-part="content" className="relative" style={{ padding: PADDING }}>
-              <Stamp year="????" />
-              <p className="flex min-h-[3.42em] items-end pt-[104px] font-display text-[clamp(1.375rem,1rem+1.5vw,2.25rem)] font-medium leading-[1.14] tracking-[-0.02em] [box-sizing:content-box]">
-                {FOUND_LINES[line]}
-              </p>
-            </div>
+            <FoundCard line={line} />
           </div>
           <img data-part="logo" src={FOUND.logo} alt="" className={LOGO_IMG} style={LOGO_SIZE} />
         </div>

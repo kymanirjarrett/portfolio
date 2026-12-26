@@ -9,12 +9,15 @@ export const GAP = 5
 
 /**
  * After the last stop the spiral keeps going, with a "found" card every
- * ENDLESS_GAP cards. Its scenery repeats at the same rate, so jumping back one
- * lap is invisible and the spiral can turn forever.
+ * ENDLESS_GAP cards. Its scenery repeats at the same rate, so once a found card
+ * is out of sight the clock can step back a lap unseen. That makes it turn
+ * forever, and means the last real stop is always the one just behind.
  */
 export const ENDLESS_GAP = 10
-/** The page itself reaches the first found card. The others are for the loop. */
-const FOUND = 4
+/** One found card, plus the next one coming into view. */
+const FOUND = 2
+/** A found card this many cards past the front is behind the spiral. */
+const BEHIND = 4
 
 // Lengths of each phase, in screens of scroll.
 const INTRO = 0.9
@@ -81,27 +84,30 @@ export function buildTimeline(count: number, screen: number): StopTimes[] {
   })
 }
 
-/** Where the endless part begins and how long one lap is, in px of scroll. */
-export function endlessOf(times: StopTimes[], count: number) {
-  return {
-    /** The last real stop has just closed. */
-    from: times[count - 1].closed,
-    /** The page ends here, on the first found card. */
-    bottom: times[count].closed,
-    lap: times[count + 1].closed - times[count].closed,
-  }
+export interface Endless {
+  /** The last real stop has just closed. */
+  from: number
+  /** The page ends here, as the first found card arrives. */
+  bottom: number
+  /** Where the clock steps back, and by how much. */
+  turn: number
+  lap: number
+}
+
+export function endlessOf(times: StopTimes[], count: number, screen: number): Endless {
+  const lap = times[count + 1].start - times[count].start
+  const behind = times[count].front + BEHIND
+  let turn = times[count].closed
+  while (spiralAt(times, turn, screen).position < behind) turn += screen / 100
+  return { from: times[count - 1].closed, bottom: times[count].start, turn, lap }
 }
 
 /**
- * The timeline position for a scroll position. `extra` is how far someone kept
- * scrolling after the page ran out. Scrolling back up rewinds all of it over the
- * same short stretch, so the last real stop is always equally close.
+ * The timeline position for a scroll position. `extra` is how far the clock has
+ * moved from the bottom of the page since it was reached. Scrolling back up
+ * always spreads the way back over the same stretch.
  */
-export function clockAt(
-  { from, bottom }: ReturnType<typeof endlessOf>,
-  scroll: number,
-  extra: number
-) {
+export function clockAt({ from, bottom }: Endless, scroll: number, extra: number) {
   return scroll <= from ? scroll : mix(from, bottom + extra, (scroll - from) / (bottom - from))
 }
 

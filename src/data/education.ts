@@ -25,7 +25,7 @@ export const education: Education = {
   url: 'https://www.uc.edu',
   logo: '/logos/uc.png',
   tint: '#FCEFCB',
-  line: 'Two majors on paper. Real impact off it, through the student orgs I help lead.',
+  line: 'Two majors, and real impact through leading student organizations in tutoring and career readiness.',
   degrees: [
     { name: 'B.Sc. in Information Technology', track: 'Software Application Development' },
     { name: 'B.Sc. in Cybersecurity' },

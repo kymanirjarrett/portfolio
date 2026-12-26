@@ -25,6 +25,10 @@ export interface SpiralView {
   /** Where the front card's centre sits on screen, in px. */
   centerX: number
   centerY: number
+  /** How present the found cards are. They leave when the visitor turns back. */
+  found: number
+  /** When the page started leaving (performance.now()), or 0. */
+  leavingAt: number
   /** Screen px per scene unit at the front card. */
   unit: number
 }
@@ -37,6 +41,7 @@ const LEAN = [-0.24, -0.34] // sideways, on the title screen and after it
 const PITCH = 0.3 // looking down into the coil
 const EXTRA = 14 // scenery cards before the first stop and after the last
 const ENTER_SECONDS = 1.7
+const LEAVE_MS = 340
 
 const Z_AXIS = new THREE.Vector3(0, 0, 1)
 const Y_AXIS = new THREE.Vector3(0, 1, 0)
@@ -316,6 +321,8 @@ function Spiral({ stops, found, view, requestFrame, onEnter }: SpiralSceneProps)
       entered.current += Math.min(delta, 1 / 30)
       invalidate()
     }
+    const left = v.leavingAt ? performance.now() - v.leavingAt : 0
+    if (left && left < LEAVE_MS * 1.5) invalidate()
     const enter = ready ? clamp(entered.current / ENTER_SECONDS) : 0
     const { intro, open } = v.state
     // The spiral spins up into place as it enters.
@@ -345,13 +352,15 @@ function Spiral({ stops, found, view, requestFrame, onEnter }: SpiralSceneProps)
     const top = v.height - titleHeight.current - intro * v.height * 0.55
     const hidden = (1 - easeOut(enter * 1.5)) * titleHeight.current * 1.1
     label.visible = ready && intro < 0.7
-    label.scale.set(v.width * perPx, titleHeight.current * perPx, 1)
+    const leave = clamp(left / LEAVE_MS) ** 2
+    const shrink = 1 - leave * 0.25
+    label.scale.set(v.width * perPx * shrink, titleHeight.current * perPx * shrink, 1)
     label.position.set(
       (v.width / 2 - originX) * perPx,
       (originY - top - hidden - titleHeight.current / 2) * perPx,
       0
     )
-    label.material.opacity = 1 - clamp(intro / 0.6)
+    label.material.opacity = (1 - clamp(intro / 0.6)) * (1 - leave)
 
     coil.setFromAxisAngle(Z_AXIS, mix(LEAN[0], LEAN[1], intro))
     coil.multiply(turn.setFromAxisAngle(X_AXIS, PITCH))
@@ -364,8 +373,11 @@ function Spiral({ stops, found, view, requestFrame, onEnter }: SpiralSceneProps)
       // Lower cards arrive first, so the coil builds upwards.
       const pop = easeOut(enter * 2.2 - clamp(0.5 - (steps * RISE) / 6) * 1.1)
       // Past FLAT_AT the HTML card has taken over.
+      // On the way out each card shrinks where it is, nearest first.
+      const gone = clamp((left - Math.min(Math.abs(steps) * 12, 120)) / LEAVE_MS) ** 2
+      const size = (1 - gone) * (card.stop >= stops.length ? v.found : 1)
       card.group.visible =
-        pop > 0 && steps * RISE > -above && steps * RISE < below && opened <= FLAT_AT
+        pop > 0 && size > 0.01 && steps * RISE > -above && steps * RISE < below && opened <= FLAT_AT
       if (!card.group.visible) continue
       const flat = smooth(opened / FLAT_AT)
       const angle = steps * TURN
@@ -373,7 +385,7 @@ function Spiral({ stops, found, view, requestFrame, onEnter }: SpiralSceneProps)
       card.face.shade(angle)
       card.shadow.wrap(1 - flat)
       // Shrinks as it comes forward, so it stays the same size on screen.
-      card.group.scale.setScalar(mix(0.6, 1, pop) * (1 - (flat * LIFT) / (near - RADIUS)))
+      card.group.scale.setScalar(size * mix(0.6, 1, pop) * (1 - (flat * LIFT) / (near - RADIUS)))
       card.group.position
         .set(Math.sin(angle) * RADIUS, -steps * RISE - (1 - pop) * 1.4, Math.cos(angle) * RADIUS)
         .applyQuaternion(coil)

@@ -67,6 +67,15 @@ export function Stamp({ year }: { year: string }) {
   )
 }
 
+export function AirmailEdge() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-x-0 bottom-0 h-2 bg-[repeating-linear-gradient(-55deg,#0E6B4F_0_16px,transparent_16px_26px,#F2B632_26px_42px,transparent_42px_52px)]"
+    />
+  )
+}
+
 /** A stop written as a postcard: the message on the left, stamp and address on the right. */
 export default function Postcard({ stop }: { stop: ExperienceStop }) {
   return (
@@ -113,11 +122,7 @@ export default function Postcard({ stop }: { stop: ExperienceStop }) {
           ))}
         </ul>
       </div>
-      {/* Airmail edge. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-2 bg-[repeating-linear-gradient(-55deg,#0E6B4F_0_16px,transparent_16px_26px,#F2B632_26px_42px,transparent_42px_52px)]"
-      />
+      <AirmailEdge />
     </div>
   )
 }
