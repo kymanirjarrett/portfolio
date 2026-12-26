@@ -8,6 +8,10 @@ export interface Education {
   url: string
   /** The school's logo, in public/. */
   logo: string
+  /** Paper colour of its postcard. */
+  tint: string
+  /** The postcard's message: one line, not a resume. */
+  line: string
   degrees: Degree[]
   graduation: string
   gpa: string
@@ -19,6 +23,8 @@ export const education: Education = {
   school: 'University of Cincinnati',
   url: 'https://www.uc.edu',
   logo: '/logos/uc.png',
+  tint: '#FCEFCB',
+  line: 'Two majors: one to build software, one to know how it gets broken into.',
   degrees: [
     { name: 'B.Sc. in Information Technology', track: 'Software Application Development' },
     { name: 'B.Sc. in Cybersecurity' },

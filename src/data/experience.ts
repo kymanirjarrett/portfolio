@@ -7,12 +7,18 @@ export interface ExperienceItem {
   stack: string[]
   /** The company's logo, in public/. */
   logo: string
+  /** Paper colour of its postcard. */
+  tint: string
+  /** The postcard's message: one line, not a resume. */
+  line: string
 }
 
 export const experience: ExperienceItem[] = [
   {
     id: 'smucker',
     logo: '/logos/smucker.webp',
+    tint: '#FBE3D9',
+    line: 'I got the stored keys out of production deploys, then caught a data pipeline quietly mangling its own CSVs.',
     role: 'Software Engineer Intern',
     company: 'The J.M. Smucker Company',
     period: 'May – Aug 2026',
@@ -38,6 +44,8 @@ export const experience: ExperienceItem[] = [
   {
     id: 'itsc',
     logo: '/logos/itsc.svg',
+    tint: '#DCEFF4',
+    line: "Built the referral platform behind a Fortune 500 client's 2,000+ users, then cut its processing time by 30% for good measure.",
     role: 'Software Engineer Intern',
     company: 'UC IT Solutions Center',
     period: 'Aug 2025 – May 2026',
@@ -62,6 +70,8 @@ export const experience: ExperienceItem[] = [
   {
     id: 'toyz',
     logo: '/logos/toyz.webp',
+    tint: '#DDF2E5',
+    line: '5,000+ users, an Unreal Engine game, and a CEO with big ideas. I turned those ideas into real screens every week.',
     role: 'Software Development Intern',
     company: 'Toyz Electronics',
     period: 'Jan – May 2025',

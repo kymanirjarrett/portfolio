@@ -31,8 +31,7 @@ describe('ExperiencePage', () => {
     expect(screen.getByText('B.Sc. in Information Technology')).toBeInTheDocument()
     expect(screen.getByText('Software Application Development track')).toBeInTheDocument()
     expect(screen.getByText('B.Sc. in Cybersecurity')).toBeInTheDocument()
-    expect(screen.getByText('May 2028')).toBeInTheDocument()
-    expect(screen.getByText('3.7')).toBeInTheDocument()
+    expect(screen.getByText('3.7 GPA, graduating May 2028')).toBeInTheDocument()
     for (const semester of ['Fall 2024', 'Summer 2025', 'Spring 2026', 'Fall 2026']) {
       expect(screen.getByText(semester)).toBeInTheDocument()
     }
