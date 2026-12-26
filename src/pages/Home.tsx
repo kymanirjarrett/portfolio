@@ -130,8 +130,7 @@ export default function Home() {
 
           <div className="mt-6 max-w-[56ch] space-y-3 text-lead">
             <p className="enter-up [--delay:250ms]">
-              Software engineer with Jamaican roots, hence the palm tree. I study IT and
-              Cybersecurity at the{' '}
+              A software engineer studying IT and Cybersecurity at the{' '}
               <External href="https://www.uc.edu">University of Cincinnati</External>.
             </p>
             <p className="enter-up [--delay:360ms]">

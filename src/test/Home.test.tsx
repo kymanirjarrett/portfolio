@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Home from '@/pages/Home'
-import { PEEK_AT_MS, PEEK_FOR_MS } from '@/hooks/useNameToggle'
+import { PEEK_AT_MS, PEEK_EVERY_MS, PEEK_FOR_MS } from '@/hooks/useNameToggle'
 
 const env = vi.hoisted(() => ({ webGL: false, reduced: false }))
 vi.mock('@/hooks/useWebGL', () => ({ useWebGL: () => env.webGL }))
@@ -87,16 +87,21 @@ describe('Home', () => {
   it.each([
     { reduced: false, peeks: 'true' },
     { reduced: true, peeks: 'false' },
-  ])('peeks at the graph once after loading (reduced motion: $reduced)', ({ reduced, peeks }) => {
-    vi.useFakeTimers()
-    env.reduced = reduced
-    renderHome()
-    act(() => vi.advanceTimersByTime(PEEK_AT_MS))
-    expect(nameControl()).toHaveAttribute('aria-pressed', peeks)
-    act(() => vi.advanceTimersByTime(PEEK_FOR_MS))
-    expect(nameControl()).toHaveAttribute('aria-pressed', 'false')
-    vi.useRealTimers()
-  })
+  ])(
+    'flashes the graph after loading and again later (reduced motion: $reduced)',
+    ({ reduced, peeks }) => {
+      vi.useFakeTimers()
+      env.reduced = reduced
+      renderHome()
+      act(() => vi.advanceTimersByTime(PEEK_AT_MS))
+      expect(nameControl()).toHaveAttribute('aria-pressed', peeks)
+      act(() => vi.advanceTimersByTime(PEEK_FOR_MS))
+      expect(nameControl()).toHaveAttribute('aria-pressed', 'false')
+      act(() => vi.advanceTimersByTime(PEEK_EVERY_MS - PEEK_FOR_MS))
+      expect(nameControl()).toHaveAttribute('aria-pressed', peeks)
+      vi.useRealTimers()
+    }
+  )
 
   it('toggles on tap', async () => {
     const user = userEvent.setup()
