@@ -5,13 +5,14 @@ export interface ExperienceItem {
   period: string
   bullets: string[]
   stack: string[]
-  /** Logos on the experience page's sun to bring forward for this role (names from sphereLogos). */
-  sunLogos: string[]
+  /** The company's logo, in public/. */
+  logo: string
 }
 
 export const experience: ExperienceItem[] = [
   {
     id: 'smucker',
+    logo: '/logos/smucker.webp',
     role: 'Software Engineer Intern',
     company: 'The J.M. Smucker Company',
     period: 'May – Aug 2026',
@@ -33,10 +34,10 @@ export const experience: ExperienceItem[] = [
       'Step Functions',
       'Python',
     ],
-    sunLogos: ['AWS', 'GitHub Actions', 'Python', 'GitHub'],
   },
   {
     id: 'itsc',
+    logo: '/logos/itsc.svg',
     role: 'Software Engineer Intern',
     company: 'UC IT Solutions Center',
     period: 'Aug 2025 – May 2026',
@@ -57,10 +58,10 @@ export const experience: ExperienceItem[] = [
       'Liquibase',
       'Inversify',
     ],
-    sunLogos: ['React', 'TypeScript', 'Node.js', 'Express', 'PostgreSQL'],
   },
   {
     id: 'toyz',
+    logo: '/logos/toyz.webp',
     role: 'Software Development Intern',
     company: 'Toyz Electronics',
     period: 'Jan – May 2025',
@@ -70,6 +71,5 @@ export const experience: ExperienceItem[] = [
       "Turned the CEO's feature concepts into shipped UI in weekly sprints with the CTO, PM, and four partner universities, including integration testing against the Unreal Engine game.",
     ],
     stack: ['React', 'JavaScript', 'REST APIs'],
-    sunLogos: ['React', 'JavaScript'],
   },
 ]

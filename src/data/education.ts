@@ -6,6 +6,8 @@ export interface Degree {
 export interface Education {
   school: string
   url: string
+  /** The school's logo, in public/. */
+  logo: string
   degrees: Degree[]
   graduation: string
   gpa: string
@@ -16,6 +18,7 @@ export interface Education {
 export const education: Education = {
   school: 'University of Cincinnati',
   url: 'https://www.uc.edu',
+  logo: '/logos/uc.png',
   degrees: [
     { name: 'B.Sc. in Information Technology', track: 'Software Application Development' },
     { name: 'B.Sc. in Cybersecurity' },

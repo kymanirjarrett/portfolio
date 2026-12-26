@@ -72,3 +72,14 @@ test('nav holds the contact icons, and the homepage does not repeat them', async
   await expect(nav.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0)
 })
+
+test('experience spiral opens a stop when its name is clicked', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience', { waitUntil: 'networkidle' })
+  const card = page.getByRole('article', { name: 'UC IT Solutions Center' })
+  await expect(card).toHaveCSS('opacity', '0')
+  await page.getByRole('button', { name: 'UC IT Solutions Center' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(card).toHaveCSS('opacity', '1')
+  await expect(card.getByText(/multi-service referral platform/)).toBeInViewport()
+})

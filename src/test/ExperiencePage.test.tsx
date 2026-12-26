@@ -1,9 +1,8 @@
+import { existsSync } from 'node:fs'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import ExperiencePage from '@/pages/ExperiencePage'
-import { experience } from '@/data/experience'
-import { sphereLogos } from '@/data/sphereLogos'
 
 vi.mock('@/hooks/useWebGL', () => ({ useWebGL: () => false }))
 
@@ -40,17 +39,13 @@ describe('ExperiencePage', () => {
     expect(screen.queryByText(/internship or co-op/i)).not.toBeInTheDocument()
   })
 
-  it('shows a flat sun without WebGL', () => {
+  it('falls back to a plain list with a logo per stop when there is no WebGL', () => {
     renderPage()
-    expect(screen.getByTestId('flat-sun')).toBeInTheDocument()
-    expect(document.querySelector('canvas')).not.toBeInTheDocument()
-  })
-
-  it('only names sun logos that exist on the sphere', () => {
-    const names = new Set(sphereLogos.map((l) => l.name))
-    for (const role of experience) {
-      expect(role.sunLogos.length).toBeGreaterThan(0)
-      role.sunLogos.forEach((name) => expect(names, `${role.id}: ${name}`).toContain(name))
+    expect(screen.queryByTestId('card-spiral')).not.toBeInTheDocument()
+    const logos = screen.getAllByRole('article').map((a) => a.querySelector('img'))
+    expect(logos).toHaveLength(4)
+    for (const logo of logos) {
+      expect(existsSync(`public${logo?.getAttribute('src')}`)).toBe(true)
     }
   })
 })
