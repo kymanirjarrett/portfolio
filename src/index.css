@@ -105,6 +105,15 @@
   .enter-side {
     animation: enter-side 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
   }
+  /* A page's background colour blends in rather than snapping on. */
+  .enter-fade {
+    animation: enter-fade 600ms ease-out backwards;
+  }
+  /* The water drop is the pointer on reading pages. */
+  .water-cursor,
+  .water-cursor * {
+    cursor: none !important;
+  }
   /* Palm: sways in from the edge of the beach. */
   .enter-palm {
     transform-origin: 80% 100%;
@@ -155,6 +164,11 @@
   }
 }
 
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes enter-up {
   from {
     opacity: 0;

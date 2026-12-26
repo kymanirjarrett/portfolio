@@ -74,10 +74,14 @@ export default function Home() {
     <main
       ref={mainRef}
       id="main-content"
-      className="relative isolate min-h-[100svh] overflow-hidden bg-gradient-to-b from-sky-deep from-0% via-sky via-40% to-canvas to-90%"
+      className="relative isolate min-h-[100svh] overflow-hidden"
     >
+      <div
+        aria-hidden="true"
+        className="enter-fade absolute inset-0 -z-10 bg-gradient-to-b from-sky-deep from-0% via-sky via-40% to-canvas to-90%"
+      />
       {/* Scenery sits behind the text (z-0); the canvas covers the whole hero. */}
-      <div aria-hidden="true" className="enter-palm absolute inset-0 z-0">
+      <div aria-hidden="true" data-exit="right bottom" className="enter-palm absolute inset-0 z-0">
         {webGL && wide && stage >= 2 ? (
           <Suspense fallback={poster}>
             <PalmView reduced={reduced} className="absolute bottom-0 right-0 h-[94%] w-[44vw]" />
