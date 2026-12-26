@@ -1,28 +1,64 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { ReactLenis, useLenis } from 'lenis/react'
+import { AnimatePresence } from 'motion/react'
+import { ReactLenis } from 'lenis/react'
 import Home from './pages/Home'
 import Nav from './components/Nav'
+import PageTransition from './components/PageTransition'
+import WaterCursor from './components/WaterCursor'
 import { CommandMenuProvider } from './contexts/CommandMenuContext'
 
-const VigilCaseStudy = lazy(() => import('./pages/VigilCaseStudy'))
-const ClausifyCaseStudy = lazy(() => import('./pages/ClausifyCaseStudy'))
-const ExperiencePage = lazy(() => import('./pages/ExperiencePage'))
-const LeadershipPage = lazy(() => import('./pages/LeadershipPage'))
-const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
+const load = {
+  '/projects/vigil': () => import('./pages/VigilCaseStudy'),
+  '/projects/clausify': () => import('./pages/ClausifyCaseStudy'),
+  '/experience': () => import('./pages/ExperiencePage'),
+  '/leadership': () => import('./pages/LeadershipPage'),
+  '/projects': () => import('./pages/ProjectsPage'),
+}
+const VigilCaseStudy = lazy(load['/projects/vigil'])
+const ClausifyCaseStudy = lazy(load['/projects/clausify'])
+const ExperiencePage = lazy(load['/experience'])
+const LeadershipPage = lazy(load['/leadership'])
+const ProjectsPage = lazy(load['/projects'])
 
 function PageLoader() {
   return <div className="min-h-screen bg-canvas" aria-busy="true" />
 }
 
-function ScrollToTop() {
-  const { pathname } = useLocation()
-  const lenis = useLenis()
+function Pages() {
+  const location = useLocation()
+  const { pathname } = location
+
+  // Every page opens at the top, and going back must not move the page that is leaving.
   useEffect(() => {
-    if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
-    else window.scrollTo(0, 0)
-  }, [pathname, lenis])
-  return null
+    window.history.scrollRestoration = 'manual'
+  }, [])
+
+  // Fetch the next page while the current one plays out.
+  useEffect(() => {
+    load[pathname as keyof typeof load]?.().catch(() => {})
+  }, [pathname])
+
+  return (
+    <>
+      <AnimatePresence mode="wait" initial={false}>
+        <PageTransition key={pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Routes location={location}>
+              <Route path="/" element={<Home />} />
+              <Route path="/experience" element={<ExperiencePage />} />
+              <Route path="/leadership" element={<LeadershipPage />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/projects/vigil" element={<VigilCaseStudy />} />
+              <Route path="/projects/clausify" element={<ClausifyCaseStudy />} />
+            </Routes>
+          </Suspense>
+        </PageTransition>
+      </AnimatePresence>
+      {/* Reading pages only: on the homepage the pointer already plays with the name. */}
+      {pathname !== '/' && <WaterCursor />}
+    </>
+  )
 }
 
 export default function App() {
@@ -39,18 +75,8 @@ export default function App() {
           >
             Skip to content
           </a>
-          <ScrollToTop />
           <Nav />
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/experience" element={<ExperiencePage />} />
-              <Route path="/leadership" element={<LeadershipPage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/projects/vigil" element={<VigilCaseStudy />} />
-              <Route path="/projects/clausify" element={<ClausifyCaseStudy />} />
-            </Routes>
-          </Suspense>
+          <Pages />
         </CommandMenuProvider>
       </BrowserRouter>
     </ReactLenis>

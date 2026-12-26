@@ -83,3 +83,48 @@ test('experience spiral opens a stop when its name is clicked', async ({ page })
   await expect(card).toHaveCSS('opacity', '1')
   await expect(card.getByText(/Built the referral platform/)).toBeInViewport()
 })
+
+test('experience spiral keeps going after the last role, and scrolls straight back', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience', { waitUntil: 'networkidle' })
+  const found = page.getByTestId('found-card')
+  const last = page.getByRole('article', { name: 'Toyz Electronics' })
+  await page.getByRole('button', { name: 'Toyz Electronics' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(last).toHaveCSS('opacity', '1')
+
+  // Far more scrolling than the page is tall past this point.
+  await page.mouse.move(700, 450)
+  const lines = new Set<string>()
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.wheel(0, 700)
+        if (Number(await found.evaluate((el) => el.style.opacity)) > 0)
+          lines.add(await found.innerText())
+        return lines.size
+      },
+      { timeout: 20_000, intervals: [100] }
+    )
+    .toBeGreaterThan(1)
+  await expect(last).toHaveCSS('opacity', '0')
+
+  // One stop's worth of scrolling finds the last role again.
+  await page.mouse.wheel(0, -900 * 3)
+  await expect(last).toHaveCSS('opacity', '1')
+})
+
+test('a page plays out before the next one arrives', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects', { waitUntil: 'networkidle' })
+  await page.mouse.wheel(0, 600)
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Leadership' })
+    .click()
+  await expect(page.locator('[inert] h1')).toHaveText("Things I've built")
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outside of code')
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})

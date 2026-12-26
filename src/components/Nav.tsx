@@ -57,7 +57,7 @@ export default function Nav() {
     >
       {!home && (
         <nav aria-label="Main" className="hidden pl-gutter pt-6 lg:block">
-          <div className="enter-side flex items-center gap-3">
+          <div className="enter-side flex items-center gap-3 [--delay:350ms]">
             <Tooltip label="Home" align="start">
               <Link
                 to="/"
@@ -74,7 +74,7 @@ export default function Nav() {
               <li
                 key={href}
                 className="enter-side"
-                style={{ '--delay': `${(i + 1) * 80}ms` } as CSSProperties}
+                style={{ '--delay': `${350 + (i + 1) * 80}ms` } as CSSProperties}
               >
                 <Link
                   to={href}
@@ -98,7 +98,7 @@ export default function Nav() {
       <nav
         aria-label="Main"
         className={cn(
-          'enter-down flex h-16 items-center justify-between px-gutter',
+          'enter-down flex [--delay:350ms] h-16 items-center justify-between px-gutter',
           !home && 'lg:hidden'
         )}
       >
