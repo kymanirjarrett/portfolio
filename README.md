@@ -50,7 +50,9 @@ npm run test:e2e   # Playwright snapshots of key routes (build first)
 - **Palette, light only ("warm daylight").** Sand canvas `#F6F1E7`, a sky `#EAF6F8` at the top of the hero gradient, ink `#1F2A24` text (13.18:1), muted `#5C6B63` (4.99:1), and a deep palm green accent `#0E6B4F` (5.77:1) for links and focus rings. Contribution levels `#E8E3D6` to `#0E6B4F` sit between GitHub's greens and palm and sea greens, so the name graph reads as GitHub and as part of the scene.
 - **Type.** Space Grotesk for everything; JetBrains Mono only for tiny labels and the ⌘K hint.
 - **A homepage that does very little.** "Hey, I'm" plus KYMANI in 3D contribution-graph blocks (a 53 × 7 grid, the size of a GitHub graph), four lines of intro, and a contact line. Hover, keyboard focus, or a tap turns the name into a decorative, seeded contribution graph that rises like GitHub Skyline, then settles back. A procedural clay palm sways and leans slightly toward the cursor as scenery. The `<h1>` still reads "Hey, I'm Kymani Jarrett" for screen readers and search engines.
-- **Experience: a spiral of cards.** Each page gets one eye-catching feature. On `/experience` scrolling turns a tilted spiral of curved cards. A stop shows only its logo until it reaches the front; then its card flattens, opens into the description, and folds back into the logo as the spiral moves on. The 3D cards only carry logos: once a card lies flat, an HTML card of the same size takes its place, so the text stays sharp, selectable, and readable by screen readers. Every value is worked out from the scroll position (`src/lib/spiral.ts`), so scrolling up plays it backwards. Reduced motion, or no WebGL, gets a plain list.
+- **Experience: postcards on a spiral.** Each page gets one eye-catching feature. On `/experience` a leaning 3D coil of cards winds through the page title, and scrolling turns it. A stop shows only its logo until it reaches the front; then its card flattens and opens into a postcard, with the logo landing as the stamp and one line instead of a resume. The 3D cards only carry pictures: once a card lies flat, an HTML card of the same size takes its place, so the text stays sharp, selectable, and readable by screen readers. Every value is worked out from the scroll position (`src/lib/spiral.ts`), and the coil never fully stops, so scrolling does not feel stuck. Reduced motion, very short screens, or no WebGL get a plain list.
+- **Every page arrives its own way.** Home sways in its palm and lets the name flash the contribution graph hidden under it; Experience spins up its coil; Projects drops its title in like blocks; Leadership opens like a ripple; case studies uncover their title. All are CSS on `transform`, `opacity`, or `clip-path`, and all are off under reduced motion.
+- **Bar at home, rail elsewhere.** The homepage keeps a top bar. On large screens other pages swap it for a small rail at the top left, so content gets the full height.
 - **⌘K command menu.** Built on `cmdk` (Radix dialog underneath): focus trap, Escape to close, focus returns to where it was. Loaded on first open.
 - **Reduced motion is a first-class mode.** `useReducedMotion` is the single source of truth. Under `prefers-reduced-motion` the palm stands still, the name swaps instantly with no rising blocks, and Lenis turns itself off.
 
@@ -62,7 +64,7 @@ npm run test:e2e   # Playwright snapshots of key routes (build first)
 - The name and the palm share a single WebGL canvas through drei's `View`. The name is one `InstancedMesh` of 371 blocks: one draw call.
 - Without WebGL the name falls back to the same grid as HTML squares, and the palm to `public/palm-poster.webp` (regenerate with `npm run palm-poster` against a running preview). Small screens always use the poster.
 - Initial JavaScript is ~73 KB gzipped (was ~124 KB before the homepage redesign).
-- The experience page's spiral renders only when the scroll position or window size changes, so it costs nothing while someone reads.
+- The experience page's spiral renders only when the scroll position or window size changes, so it costs nothing while someone reads. Scrolling changes only `transform` and `opacity`, so the browser never redoes layout.
 - The main Space Grotesk file is preloaded from `index.html`, so first paint already uses it and text never re-wraps.
 - Lighthouse (desktop): home 100 performance, 100 accessibility.
 
@@ -116,7 +118,7 @@ All content lives in typed modules under `src/data/`.
 | File                  | Controls                                                                          |
 | --------------------- | --------------------------------------------------------------------------------- |
 | `data/projects.ts`    | Projects: description, stack, case study, live and repo links, development status |
-| `data/experience.ts`  | Roles: title, company, logo, period, bullets, stack                               |
+| `data/experience.ts`  | Roles: title, company, logo, period, postcard line and colour, stack              |
 | `data/education.ts`   | School, logo, degrees, track, graduation, GPA, Dean's List semesters              |
 | `data/leadership.ts`  | Leadership roles                                                                  |
 | `data/skills.ts`      | Skill categories                                                                  |
