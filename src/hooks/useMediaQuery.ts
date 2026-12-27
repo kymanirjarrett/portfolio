@@ -1,23 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
-function matches(query: string): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia(query).matches
-}
+const supported = () => typeof window.matchMedia === 'function'
 
+/** False in prerendered HTML and while hydrating it, then the real answer. */
 export function useMediaQuery(query: string): boolean {
-  const [match, setMatch] = useState(() => matches(query))
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(query)
-    const handler = (e: MediaQueryListEvent) => setMatch(e.matches)
-    setMatch(mq.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [query])
-
-  return match
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!supported()) return () => {}
+      const mq = window.matchMedia(query)
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    },
+    [query]
+  )
+  return useSyncExternalStore(
+    subscribe,
+    () => supported() && window.matchMedia(query).matches,
+    () => false
+  )
 }
 
 /** Matches Tailwind's `lg` breakpoint, where the desktop layouts and scroll effects start. */

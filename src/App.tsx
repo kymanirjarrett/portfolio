@@ -1,12 +1,14 @@
-import { lazy, Suspense, useEffect, useRef, type MutableRefObject } from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, type ComponentType, type MutableRefObject } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import { ReactLenis } from 'lenis/react'
 import Home from './pages/Home'
+import NotFoundPage from './pages/NotFoundPage'
 import Nav from './components/Nav'
 import PageTransition from './components/PageTransition'
 import WaterCursor from './components/WaterCursor'
 import { CommandMenuProvider } from './contexts/CommandMenuContext'
+import { notFound, pages } from './data/pages'
 
 const load = {
   '/projects/vigil': () => import('./pages/VigilCaseStudy'),
@@ -15,11 +17,17 @@ const load = {
   '/leadership': () => import('./pages/LeadershipPage'),
   '/projects': () => import('./pages/ProjectsPage'),
 }
-const VigilCaseStudy = lazy(load['/projects/vigil'])
-const ClausifyCaseStudy = lazy(load['/projects/clausify'])
-const ExperiencePage = lazy(load['/experience'])
-const LeadershipPage = lazy(load['/leadership'])
-const ProjectsPage = lazy(load['/projects'])
+type LazyPath = keyof typeof load
+const lazyPages = Object.entries(load).map(([path, get]) => ({ path, Page: lazy(get) }))
+
+/** The page the visit starts on, loaded up front so it renders without a loading state. */
+const first: { path?: string; Page?: ComponentType } = {}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export async function loadPage(path: string) {
+  const page = await load[path as LazyPath]?.()
+  if (page) Object.assign(first, { path, Page: page.default })
+}
 
 function PageLoader() {
   return <div className="min-h-screen bg-canvas" aria-busy="true" />
@@ -56,7 +64,11 @@ function Pages() {
 
   // Fetch the next page while the current one plays out.
   useEffect(() => {
-    load[pathname as keyof typeof load]?.().catch(() => {})
+    load[pathname as LazyPath]?.().catch(() => {})
+  }, [pathname])
+
+  useEffect(() => {
+    document.title = (pages.find((p) => p.path === pathname) ?? notFound).title
   }, [pathname])
 
   return (
@@ -66,11 +78,11 @@ function Pages() {
           <Suspense fallback={<PageLoader />}>
             <Routes location={location}>
               <Route path="/" element={<Home />} />
-              <Route path="/experience" element={<ExperiencePage />} />
-              <Route path="/leadership" element={<LeadershipPage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/projects/vigil" element={<VigilCaseStudy />} />
-              <Route path="/projects/clausify" element={<ClausifyCaseStudy />} />
+              {lazyPages.map(({ path, Page }) => {
+                const Ready = path === first.path ? first.Page! : Page
+                return <Route key={path} path={path} element={<Ready />} />
+              })}
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <FocusHeading navigated={navigated} />
           </Suspense>
@@ -88,18 +100,16 @@ export default function App() {
     // and Motion's useScroll keep working. It turns itself off under
     // prefers-reduced-motion (respectReducedMotion defaults to true).
     <ReactLenis root options={{ autoRaf: true }}>
-      <BrowserRouter>
-        <CommandMenuProvider>
-          <a
-            href="#main-content"
-            className="sr-only z-50 rounded-full bg-ink px-5 py-2.5 font-display font-semibold text-canvas focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-          >
-            Skip to content
-          </a>
-          <Nav />
-          <Pages />
-        </CommandMenuProvider>
-      </BrowserRouter>
+      <CommandMenuProvider>
+        <a
+          href="#main-content"
+          className="sr-only z-50 rounded-full bg-ink px-5 py-2.5 font-display font-semibold text-canvas focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        >
+          Skip to content
+        </a>
+        <Nav />
+        <Pages />
+      </CommandMenuProvider>
     </ReactLenis>
   )
 }
