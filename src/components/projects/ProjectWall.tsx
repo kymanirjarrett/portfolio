@@ -107,10 +107,14 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
         )}
       />
 
-      <div className={cn('pointer-events-none absolute inset-x-0 top-24 lg:top-7', overlay)}>
-        <h1 className="heading-display text-center text-[clamp(2.25rem,1.2rem+3.4vw,5.5rem)] leading-none tracking-[-0.03em]">
-          Things I've built
-        </h1>
+      <h1 className="sr-only">Things I've built</h1>
+      <div className={cn('pointer-events-none absolute right-gutter top-24 lg:top-7', overlay)}>
+        <p className="enter-up max-w-[17rem] text-right font-display text-body leading-snug [--delay:400ms]">
+          I learn by building.
+          <span className="mt-1 block text-muted">
+            Here are some of the projects I've worked on!
+          </span>
+        </p>
       </div>
 
       <div

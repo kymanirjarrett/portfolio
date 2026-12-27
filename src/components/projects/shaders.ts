@@ -139,27 +139,25 @@ export interface WallSize {
 }
 
 /**
- * A window curves with the wall. It turns edge-on as `fold` goes to 1, and
- * flattens to fill the screen as `flat_` goes to 1.
+ * The front window hangs flat, and the rest curve with the wall. A window flattens
+ * to fill the screen as `flat_` goes to 1.
  */
 export const windowVertex = ({ radius, arc, height, lift }: WallSize) => `
-uniform float angle, flat_, fold;
+uniform float angle, flat_;
 uniform vec4 screen; // width, height, centre y, z
 varying vec2 at;
 varying float light;
 void main() {
   at = uv;
-  float a = angle + (uv.x - .5) * ${arc.toFixed(4)};
-  vec3 curved = vec3(sin(a) * ${radius.toFixed(3)}, ${lift.toFixed(3)} + uv.y * ${height.toFixed(3)},
-                     -cos(a) * ${radius.toFixed(3)});
-  // Turn around the window's own upright axis, like a door on a centre pin.
-  vec3 pin = vec3(sin(angle), 0, -cos(angle)) * ${radius.toFixed(3)};
-  float turn = fold * 1.15, c = cos(turn), s = sin(turn);
-  vec3 off = vec3(curved.x - pin.x, curved.y, curved.z - pin.z);
-  curved = vec3(pin.x + c * off.x + s * off.z, off.y, pin.z - s * off.x + c * off.z);
+  float across = (uv.x - .5) * ${arc.toFixed(4)}, a = angle + across;
+  vec2 curved = vec2(sin(a), -cos(a));
+  vec2 straight = vec2(sin(angle), -cos(angle)) + across * vec2(cos(angle), sin(angle));
+  float bend = smoothstep(0., 1., abs(angle) / ${(Math.PI / 3).toFixed(4)});
+  vec2 on = mix(straight, curved, bend) * ${radius.toFixed(3)};
+  vec3 hung = vec3(on.x, ${lift.toFixed(3)} + uv.y * ${height.toFixed(3)}, on.y);
   vec3 facing = vec3((uv.x - .5) * screen.x, screen.z + (uv.y - .5) * screen.y, screen.w);
-  light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)) - .25 * abs(fold), 1., flat_);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(curved, facing, flat_), 1);
+  light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)), 1., flat_);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(hung, facing, flat_), 1);
 }`
 
 export const windowFragment = ({ radius, arc, height }: WallSize) => `

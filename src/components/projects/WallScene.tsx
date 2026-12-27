@@ -34,6 +34,8 @@ const SHIFT = 0.045 // nudges the view down, for more water
 const ZOOM_SECONDS = 1.05
 /** How far the wall swings in from when the page opens, in places. */
 const SWING = 0.7
+/** How briskly the wall glides to where it is sent. */
+const GLIDE = 7
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
@@ -87,7 +89,6 @@ function createWall(images: string[], onLoad: () => void) {
       map: { value: maps[0] },
       angle: { value: 0 },
       flat_: { value: 0 },
-      fold: { value: 0 },
       hover: { value: 0 },
       screen: { value: screen },
     }
@@ -168,6 +169,8 @@ function Wall({
   )
 
   const place = useRef(view.current.target - SWING)
+  /** Places per second. */
+  const speed = useRef(0)
   const zoom = useRef(0)
   const front = useRef(-1)
   /** The place under the mouse, or null. */
@@ -257,7 +260,12 @@ function Wall({
     // Long frames count in full, so a slow machine still turns and zooms on time.
     const dt = Math.min(delta, 0.25)
     const { target, opening } = view.current
-    place.current += (target - place.current) * (1 - Math.exp(-6 * dt))
+    // A spring that never overshoots: it eases in as well as out.
+    const gap = place.current - target
+    const pull = speed.current + GLIDE * gap
+    const left = Math.exp(-GLIDE * dt)
+    place.current = target + (gap + pull * dt) * left
+    speed.current = (speed.current - GLIDE * pull * dt) * left
     const centre = Math.round(place.current)
 
     if (!opening) zoom.current = 0
@@ -266,9 +274,6 @@ function Wall({
       if (zoom.current === 1) onArrive()
     }
     const flat = ease(zoom.current)
-    // Between two places the windows turn edge-on, then open again on arrival.
-    const off = Math.min(1, Math.abs(place.current - centre) * 2)
-    const fold = off * off * (3 - 2 * off) * Math.sign(target - place.current || 1)
 
     const showing = projectAt(centre, images.length)
     if (showing !== front.current) onFront((front.current = showing))
@@ -279,7 +284,6 @@ function Wall({
       uniforms.map.value = wall.maps[projectAt(at, images.length)]
       uniforms.angle.value = (at - place.current) * STEP
       uniforms.flat_.value = opened ? flat : 0
-      uniforms.fold.value = fold
       uniforms.hover.value += (Number(hover.current === at) - uniforms.hover.value) * 0.2
       mesh.renderOrder = opened ? 2 : 1
       mesh.material.depthTest = !opened

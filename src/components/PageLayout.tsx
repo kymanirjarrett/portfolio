@@ -1,12 +1,12 @@
-import { Fragment, type CSSProperties, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
 interface PageHeaderProps {
   title: string
   back: { label: string; to: string }
-  /** How the title arrives: words drop in, or it is uncovered. Plain by default. */
-  enter?: 'drop' | 'wipe'
+  /** How the title arrives: uncovered left to right. Plain by default. */
+  enter?: 'wipe'
   children?: ReactNode
 }
 
@@ -22,19 +22,7 @@ export function PageHeader({ title, back, enter, children }: PageHeaderProps) {
           enter === 'wipe' && 'enter-wipe'
         )}
       >
-        {enter === 'drop'
-          ? title.split(' ').map((word, i) => (
-              <Fragment key={i}>
-                {i > 0 && ' '}
-                <span
-                  className="enter-drop inline-block"
-                  style={{ '--delay': `${i * 130}ms` } as CSSProperties}
-                >
-                  {word}
-                </span>
-              </Fragment>
-            ))
-          : title}
+        {title}
       </h1>
       {children}
     </header>
