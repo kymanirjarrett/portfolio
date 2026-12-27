@@ -19,11 +19,13 @@ for (const route of navRoutes) {
       .click()
     await expect(page).toHaveURL(new RegExp(`${route.path}$`))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(route.heading)
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   })
 }
 
 test('logo links home', async ({ page }) => {
   await page.goto('/projects', { waitUntil: 'networkidle' })
+  await expect(page.locator('body')).toBeFocused()
   await page.getByRole('link', { name: 'Kymani Jarrett, home' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Hey, I'm Kymani Jarrett")
@@ -59,6 +61,7 @@ test('command menu navigates by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/\/experience$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
 test('nav holds the contact icons, and the homepage does not repeat them', async ({ page }) => {
@@ -143,5 +146,6 @@ test('a page plays out before the next one arrives', async ({ page }) => {
     .click()
   await expect(page.locator('[inert] h1')).toHaveText("Things I've built")
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outside of code')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })

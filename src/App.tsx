@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef, type MutableRefObject } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import { ReactLenis } from 'lenis/react'
@@ -25,7 +25,27 @@ function PageLoader() {
   return <div className="min-h-screen bg-canvas" aria-busy="true" />
 }
 
+/**
+ * Moves focus to the page's main heading, so screen readers announce the new page
+ * and Tab carries on from its top. Sits inside Suspense, so it waits for the page.
+ * The first page is left alone: browsers already announce a fresh load.
+ */
+function FocusHeading({ navigated }: { navigated: MutableRefObject<boolean> }) {
+  useEffect(() => {
+    if (navigated.current) {
+      const heading = document.querySelector<HTMLElement>('main h1')
+      if (heading) {
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }
+    }
+    navigated.current = true
+  }, [navigated])
+  return null
+}
+
 function Pages() {
+  const navigated = useRef(false)
   const location = useLocation()
   const { pathname } = location
 
@@ -52,6 +72,7 @@ function Pages() {
               <Route path="/projects/vigil" element={<VigilCaseStudy />} />
               <Route path="/projects/clausify" element={<ClausifyCaseStudy />} />
             </Routes>
+            <FocusHeading navigated={navigated} />
           </Suspense>
         </PageTransition>
       </AnimatePresence>
