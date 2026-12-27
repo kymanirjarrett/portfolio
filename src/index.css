@@ -123,10 +123,6 @@
     transform-origin: 80% 100%;
     animation: enter-palm 1300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
-  /* Projects: each word drops into place like a building block. */
-  .enter-drop {
-    animation: enter-drop 720ms cubic-bezier(0.34, 1.4, 0.5, 1) var(--delay, 0ms) backwards;
-  }
   /* Leadership: the page opens outwards, like a ripple. */
   .enter-ripple {
     animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
@@ -195,12 +191,6 @@
   from {
     opacity: 0;
     transform: translateX(18%) rotate(5deg);
-  }
-}
-@keyframes enter-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-0.9em) rotate(-7deg);
   }
 }
 @keyframes enter-ripple {
