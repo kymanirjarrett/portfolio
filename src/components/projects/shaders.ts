@@ -140,7 +140,8 @@ export interface WallSize {
 
 /**
  * The front window hangs flat, and the rest curve with the wall. A window flattens
- * to fill the screen as `flat_` goes to 1.
+ * to fill the screen as `flat_` goes to 1. The mesh reaches past the window's
+ * edges to leave room for its glow.
  */
 export const windowVertex = ({ radius, arc, height, lift }: WallSize) => `
 uniform float angle, flat_;
@@ -148,21 +149,21 @@ uniform vec4 screen; // width, height, centre y, z
 varying vec2 at;
 varying float light;
 void main() {
-  at = uv;
-  float across = (uv.x - .5) * ${arc.toFixed(4)}, a = angle + across;
+  at = (uv - .5) * vec2(1.2, 1.35) + .5;
+  float across = (at.x - .5) * ${arc.toFixed(4)}, a = angle + across;
   vec2 curved = vec2(sin(a), -cos(a));
   vec2 straight = vec2(sin(angle), -cos(angle)) + across * vec2(cos(angle), sin(angle));
   float bend = smoothstep(0., 1., abs(angle) / ${(Math.PI / 3).toFixed(4)});
   vec2 on = mix(straight, curved, bend) * ${radius.toFixed(3)};
-  vec3 hung = vec3(on.x, ${lift.toFixed(3)} + uv.y * ${height.toFixed(3)}, on.y);
-  vec3 facing = vec3((uv.x - .5) * screen.x, screen.z + (uv.y - .5) * screen.y, screen.w);
+  vec3 hung = vec3(on.x, ${lift.toFixed(3)} + at.y * ${height.toFixed(3)}, on.y);
+  vec3 facing = vec3((at.x - .5) * screen.x, screen.z + (at.y - .5) * screen.y, screen.w);
   light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)), 1., flat_);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(hung, facing, flat_), 1);
 }`
 
 export const windowFragment = ({ radius, arc, height }: WallSize) => `
 uniform sampler2D map;
-uniform float flat_, hover, reflected;
+uniform float flat_, glow, reflected;
 varying vec2 at;
 varying float light;
 void main() {
@@ -172,8 +173,12 @@ void main() {
   vec2 q = abs(at - .5) * box - box * .5 + r;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
   float aa = fwidth(d), alpha = 1. - smoothstep(-aa, aa, d);
-  if (alpha < .01) discard;
-  vec3 c = texture2D(map, at).rgb * light + hover * .05;
+  // Light spills onto the air around it.
+  float halo = exp(-max(d, 0.) * 9.) * smoothstep(.36, .1, d) * glow * .85 * (1. - flat_);
+  float seen = max(alpha, halo);
+  if (seen < .01) discard;
+  vec3 c = texture2D(map, clamp(at, 0., 1.)).rgb * light + glow * .05;
   c = mix(c, vec3(1), smoothstep(-.035 - aa, -.03, d) * (1. - flat_) * .9);
-  gl_FragColor = vec4(c, alpha * mix(1., smoothstep(1.05, 0., at.y) * .95, reflected));
+  c = mix(vec3(.05, .68, .80), c, max(alpha, 1. - glow));
+  gl_FragColor = vec4(c, seen * mix(1., smoothstep(1.05, 0., at.y) * .95, reflected));
 }`

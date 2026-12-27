@@ -26,7 +26,7 @@ export interface WallView {
 
 const STEP = Math.PI / 3
 const WALL: WallSize = { radius: 4.6, arc: STEP * 0.9, height: 2.46, lift: 0.2 }
-const EYE = new THREE.Vector3(0, 1.62, 0.35)
+const EYE = new THREE.Vector3(0, 1.62, -0.75)
 /** Two windows on either side of the front one cover everything in view. */
 const SLOTS = [-2, -1, 0, 1, 2]
 const ASPECT = 1440 / 820
@@ -36,11 +36,16 @@ const ZOOM_SECONDS = 1.05
 const SWING = 0.7
 /** How briskly the wall glides to where it is sent. */
 const GLIDE = 7
+/** The front window glows this often, for this long, in seconds, to invite a click. */
+const GLOW_EVERY = 4
+const GLOW_FOR = 1.4
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
 interface SceneProps {
   images: string[]
+  /** Whether each project's window leads anywhere. */
+  opens: boolean[]
   view: MutableRefObject<WallView>
   /** Called with the project at the centre whenever it changes. */
   onFront: (project: number) => void
@@ -62,7 +67,6 @@ function createWall(images: string[], onLoad: () => void) {
   const above = new THREE.Scene()
   const below = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200)
-  camera.position.copy(EYE)
   const screen = new THREE.Vector4()
 
   const water = {
@@ -89,7 +93,7 @@ function createWall(images: string[], onLoad: () => void) {
       map: { value: maps[0] },
       angle: { value: 0 },
       flat_: { value: 0 },
-      hover: { value: 0 },
+      glow: { value: 0 },
       screen: { value: screen },
     }
     const mesh = (reflected: number) => {
@@ -128,6 +132,9 @@ function createWall(images: string[], onLoad: () => void) {
       const aspect = width / height
       mirror.setSize((width * dpr) / 1.5, (height * dpr) / 1.5)
       water.size.value.set(width * dpr, height * dpr)
+      // Tall screens need more distance to fit the whole window.
+      EYE.z = aspect < 1 ? 0.35 : -0.75
+      camera.position.copy(EYE)
       // Fit the front window to the width, with its neighbours peeking in when there is room.
       const across = Math.tan(((aspect < 1 ? 52 : 97) * Math.PI) / 360)
       camera.fov = (Math.atan(Math.min(across / aspect, 1.15)) * 360) / Math.PI
@@ -154,6 +161,7 @@ function createWall(images: string[], onLoad: () => void) {
 
 function Wall({
   images,
+  opens,
   view,
   onFront,
   onPick,
@@ -172,6 +180,8 @@ function Wall({
   /** Places per second. */
   const speed = useRef(0)
   const zoom = useRef(0)
+  /** Seconds the wall has been at rest. */
+  const rested = useRef(0)
   const front = useRef(-1)
   /** The place under the mouse, or null. */
   const hover = useRef<number | null>(null)
@@ -216,7 +226,9 @@ function Wall({
         if (drag.moved) view.current.target = drag.from - across * 1.6
       }
       hover.current = view.current.opening || e.pointerType === 'touch' ? null : windowAt(e)
-      canvas.toggleAttribute('data-clickable', hover.current !== null)
+      const over = hover.current
+      const dead = over === view.current.target && !opens[projectAt(over, opens.length)]
+      canvas.toggleAttribute('data-clickable', over !== null && !dead)
     }
     function onUp(e: PointerEvent) {
       if (!drag) return
@@ -253,7 +265,7 @@ function Wall({
       canvas.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('wheel', onWheel)
     }
-  }, [gl, wall, view, onPick])
+  }, [gl, wall, view, onPick, opens])
 
   // A priority above 0 hands the drawing over to this callback.
   useFrame((_, delta) => {
@@ -275,6 +287,12 @@ function Wall({
     }
     const flat = ease(zoom.current)
 
+    const resting = !opening && Math.abs(target - place.current) < 0.01
+    rested.current = resting ? rested.current + dt : 0
+    // The first glow comes a second after the wall stops.
+    const beat = (rested.current + GLOW_EVERY - 1) % GLOW_EVERY
+    const invite = resting && beat < GLOW_FOR ? Math.sin((beat / GLOW_FOR) * Math.PI) ** 2 : 0
+
     const showing = projectAt(centre, images.length)
     if (showing !== front.current) onFront((front.current = showing))
 
@@ -284,7 +302,10 @@ function Wall({
       uniforms.map.value = wall.maps[projectAt(at, images.length)]
       uniforms.angle.value = (at - place.current) * STEP
       uniforms.flat_.value = opened ? flat : 0
-      uniforms.hover.value += (Number(hover.current === at) - uniforms.hover.value) * 0.2
+      // A window at the front with nothing to open stays dark.
+      const dead = slot === 0 && !opens[showing]
+      const lit = dead ? 0 : Math.max(Number(hover.current === at), slot === 0 ? invite : 0)
+      uniforms.glow.value += (lit - uniforms.glow.value) * (1 - Math.exp(-12 * dt))
       mesh.renderOrder = opened ? 2 : 1
       mesh.material.depthTest = !opened
       reflection.visible = !opened || flat < 0.02

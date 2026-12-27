@@ -151,6 +151,11 @@ test('projects wall turns to a project when its name is clicked', async ({ page 
     'href',
     'https://github.com/kymanirjarrett/subspot'
   )
+  // It has no case study, so its window opens the code in a new tab.
+  await page.waitForTimeout(1500)
+  const tab = page.waitForEvent('popup')
+  await page.mouse.click(720, 380)
+  expect((await tab).url()).toContain('github.com/kymanirjarrett/subspot')
 })
 
 test('clicking a project window opens its case study, and back returns to it', async ({ page }) => {
