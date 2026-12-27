@@ -17,9 +17,17 @@ const NameView = lazy(() => loadScene().then((m) => ({ default: m.NameView })))
 const PalmView = lazy(() => loadScene().then((m) => ({ default: m.PalmView })))
 
 /** The palm's resting pose as an image: used on small screens and without WebGL. */
-function PalmPoster({ className }: { className?: string }) {
+function PalmPoster() {
   return (
-    <img src="/palm-poster.webp" alt="" aria-hidden="true" decoding="async" className={className} />
+    <img
+      src="/palm-poster.webp"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      // Small screens: smaller, behind the text at the top right, faded enough
+      // that text over it keeps AA contrast.
+      className="pointer-events-none absolute -right-[34vw] -top-[6svh] h-[56svh] w-auto max-w-none opacity-25 md:bottom-0 md:right-0 md:top-auto md:h-[94%] md:opacity-100"
+    />
   )
 }
 
@@ -62,13 +70,6 @@ export default function Home() {
       className="absolute inset-x-0 top-1/2 -translate-y-1/2"
     />
   )
-  const poster = wide ? (
-    <PalmPoster className="pointer-events-none absolute bottom-0 right-0 h-[94%] w-auto max-w-none" />
-  ) : (
-    // Small screens: smaller, behind the text at the top right, faded enough
-    // that text over it keeps AA contrast.
-    <PalmPoster className="pointer-events-none absolute -right-[34vw] -top-[6svh] h-[56svh] w-auto max-w-none opacity-25" />
-  )
 
   return (
     <main
@@ -83,11 +84,11 @@ export default function Home() {
       {/* Scenery sits behind the text (z-0); the canvas covers the whole hero. */}
       <div aria-hidden="true" data-exit="right bottom" className="enter-palm absolute inset-0 z-0">
         {webGL && wide && stage >= 2 ? (
-          <Suspense fallback={poster}>
+          <Suspense fallback={<PalmPoster />}>
             <PalmView reduced={reduced} className="absolute bottom-0 right-0 h-[94%] w-[44vw]" />
           </Suspense>
         ) : (
-          poster
+          <PalmPoster />
         )}
       </div>
       {webGL && stage >= 1 && (

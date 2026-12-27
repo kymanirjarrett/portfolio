@@ -149,3 +149,23 @@ test('a page plays out before the next one arrives', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
+
+for (const path of ['/', '/experience', '/projects', '/projects/vigil', '/leadership']) {
+  test(`${path} is readable without JavaScript and hydrates cleanly`, async ({ page }) => {
+    const html = await (await page.request.get(path)).text()
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
+
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    await page.goto(path, { waitUntil: 'networkidle' })
+    expect(errors).toEqual([])
+    expect(html).toContain(`<title>${await page.title()}</title>`)
+  })
+}
+
+test('projects sit in place under reduced motion', async ({ page }) => {
+  await page.goto('/projects', { waitUntil: 'networkidle' })
+  for (const row of await page.getByRole('article').all())
+    await expect(row).toHaveCSS('transform', 'none')
+})

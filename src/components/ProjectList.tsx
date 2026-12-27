@@ -59,8 +59,9 @@ function ProjectRow({ project, from, headingLevel: Heading }: ProjectRowProps) {
     <motion.article
       ref={ref}
       aria-labelledby={`project-${project.id}`}
-      style={animated ? { x } : undefined}
-      className="grid grid-cols-12 gap-x-[var(--grid-gap)] gap-y-6 border-t border-ink/15 py-10 lg:py-14"
+      // An explicit 0 clears the offset that the prerendered HTML starts with.
+      style={{ x: animated ? x : 0 }}
+      className="grid grid-cols-12 gap-x-[var(--grid-gap)] gap-y-6 border-t border-ink/15 py-10 lg:py-14 [@media(scripting:none)]:!transform-none"
     >
       <div className="col-span-12 lg:col-span-5">
         <Heading
