@@ -51,6 +51,10 @@
     outline-offset: 3px;
     border-radius: 2px;
   }
+  /* Focused by script after navigation, never by hand, so it needs no ring. */
+  h1[tabindex='-1'] {
+    outline: none;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *,
