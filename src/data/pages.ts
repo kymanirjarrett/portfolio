@@ -24,7 +24,7 @@ export const pages: Page[] = [
     path: '/projects',
     title: 'Projects | Kymani Jarrett',
     description:
-      'Software Kymani Jarrett has built: Vigil, an ETL observability platform, Clausify, an AI contract analysis platform, and recruitment automation for Bearcat Buddies.',
+      'Software Kymani Jarrett has built: Vigil (ETL observability), Clausify (AI contract analysis), Waypoint (travel), Subspot (football forecasts), and more.',
   },
   {
     path: '/projects/vigil',
