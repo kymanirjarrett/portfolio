@@ -218,3 +218,19 @@ test('projects sit in place under reduced motion', async ({ page }) => {
   for (const row of await page.getByRole('article').all())
     await expect(row).toHaveCSS('transform', 'none')
 })
+
+test('the project names wait for the windows', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/projects/*.webp', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/projects')
+  const name = page.getByTestId('project-wall').locator('button', { hasText: 'Vigil' })
+  await expect(name).toBeAttached()
+  await expect(name).toBeHidden()
+  release()
+  await expect(name).toBeVisible()
+})
