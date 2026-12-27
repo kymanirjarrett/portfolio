@@ -1,8 +1,8 @@
-# Kymani Jarrett: Portfolio
+# Portfolio
 
-My personal portfolio, built on React, TypeScript, Tailwind CSS, and three.js :)
-
-See it here: [kymanij.vercel.app](https://kymanij.vercel.app)
+> My personal portfolio, built on React, TypeScript, Tailwind CSS, and three.js :)
+>
+> See it here: [kymanij.vercel.app](https://kymanij.vercel.app)
 
 ## Stack
 
