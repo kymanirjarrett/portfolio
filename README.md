@@ -32,5 +32,5 @@ flowchart LR
 - `/` says hello
 - `/experience` is my education and internships, on a spiral of postcards
 - `/projects` is what I've built, in windows over the sea
-- `/projects/vigil` and `/projects/clausify` are case studies
+- `/projects/vigil`, `/projects/clausify`, `/projects/waypoint`, `/projects/subspot`, and `/projects/bearcat-buddies` are case studies
 - `/leadership` is what I do outside of code

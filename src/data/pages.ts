@@ -30,13 +30,31 @@ export const pages: Page[] = [
     path: '/projects/vigil',
     title: 'Vigil: ETL observability platform | Kymani Jarrett',
     description:
-      'Case study: how Vigil monitors AWS Glue pipelines with statistical anomaly detection, role-based access, audit logging, and row-level security.',
+      'Case study: how Vigil watches data pipelines with statistical anomaly detection, an append-only audit log, and row-level security, built on AWS Glue.',
   },
   {
     path: '/projects/clausify',
     title: 'Clausify: AI contract analysis | Kymani Jarrett',
     description:
-      'Case study: how Clausify scores the risk of every clause in a contract, using a RAG pipeline with LangChain and Groq on Spring Boot, MySQL, and Angular.',
+      'Case study: how Clausify scores the risk in a contract and suggests fairer wording, using Groq through Spring AI on Spring Boot, MySQL, and Angular.',
+  },
+  {
+    path: '/projects/waypoint',
+    title: 'Waypoint: travel guide on Azure | Kymani Jarrett',
+    description:
+      'Case study: a travel guide on ASP.NET Core MVC and Azure, deployed by GitHub Actions with OpenID Connect and a managed identity, so it stores no passwords.',
+  },
+  {
+    path: '/projects/subspot',
+    title: 'Subspot: Premier League forecasts on iOS | Kymani Jarrett',
+    description:
+      'Case study: an iOS app that forecasts the Premier League with a PyTorch model and a multithreaded C++ season simulator, backtested over 1,722 matches.',
+  },
+  {
+    path: '/projects/bearcat-buddies',
+    title: 'Bearcat Buddies: recruitment automation | Kymani Jarrett',
+    description:
+      'Case study: replacing pen-and-paper tutor recruitment with a Power Automate system that credits sign-ups, sends welcome emails, and tracks quotas live.',
   },
   {
     path: '/leadership',

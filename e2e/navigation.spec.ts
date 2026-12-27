@@ -156,15 +156,10 @@ test('projects wall turns to a project when its name is clicked', async ({ page 
   await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
   await name('Subspot').click()
   await expect(name('Subspot')).toHaveAttribute('aria-current', 'true')
-  await expect(page.getByRole('link', { name: 'View the source' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Read the case study' })).toHaveAttribute(
     'href',
-    'https://github.com/kymanirjarrett/subspot'
+    '/projects/subspot'
   )
-  // It has no case study, so its window opens the code in a new tab.
-  await page.waitForTimeout(1500)
-  const tab = page.waitForEvent('popup')
-  await page.mouse.click(720, 380)
-  expect((await tab).url()).toContain('github.com/kymanirjarrett/subspot')
 })
 
 test('clicking a project window opens its case study, and back returns to it', async ({ page }) => {
@@ -198,7 +193,10 @@ test('a page plays out before the next one arrives', async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-for (const path of ['/', '/experience', '/projects', '/projects/vigil', '/leadership']) {
+const paths = ['/', '/experience', '/projects', '/leadership']
+for (const id of ['vigil', 'clausify', 'waypoint', 'subspot', 'bearcat-buddies'])
+  paths.push(`/projects/${id}`)
+for (const path of paths) {
   test(`${path} is readable without JavaScript and hydrates cleanly`, async ({ page }) => {
     const html = await (await page.request.get(path)).text()
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
@@ -233,4 +231,32 @@ test('the project names wait for the windows', async ({ page }) => {
   await expect(name).toBeHidden()
   release()
   await expect(name).toBeVisible()
+})
+
+test('a case study brings its sphere across the page, then leads to the next one', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects/clausify', { waitUntil: 'networkidle' })
+  const middle = () =>
+    page.locator('main canvas').evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      return box.left + box.width / 2
+    })
+  await expect.poll(middle).toBeGreaterThan(900)
+  const first = page.getByRole('heading', { name: 'Risk you can see' })
+  await first.evaluate((el) =>
+    window.scrollTo(0, el.closest('section')!.getBoundingClientRect().top + window.scrollY)
+  )
+  await expect(first).toHaveCSS('opacity', '1')
+  await expect.poll(middle).toBeLessThan(540)
+
+  await page.getByRole('link', { name: 'Next project' }).click()
+  await expect(page).toHaveURL(/\/projects\/waypoint$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waypoint')
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Back to Projects' })
+    .click()
+  await expect(page).toHaveURL(/\/projects$/)
 })

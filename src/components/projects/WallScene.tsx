@@ -44,8 +44,6 @@ const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
 interface SceneProps {
   images: string[]
-  /** Whether each project's window leads anywhere. */
-  opens: boolean[]
   view: MutableRefObject<WallView>
   /** Called with the project at the centre whenever it changes. */
   onFront: (project: number) => void
@@ -161,7 +159,6 @@ function createWall(images: string[], onLoad: () => void) {
 
 function Wall({
   images,
-  opens,
   view,
   onFront,
   onPick,
@@ -234,9 +231,7 @@ function Wall({
         if (drag.moved) view.current.target = drag.from - across * 1.6
       }
       hover.current = view.current.opening || e.pointerType === 'touch' ? null : windowAt(e)
-      const over = hover.current
-      const dead = over === view.current.target && !opens[projectAt(over, opens.length)]
-      canvas.toggleAttribute('data-clickable', over !== null && !dead)
+      canvas.toggleAttribute('data-clickable', hover.current !== null)
     }
     function onUp(e: PointerEvent) {
       if (!drag) return
@@ -273,7 +268,7 @@ function Wall({
       canvas.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('wheel', onWheel)
     }
-  }, [gl, wall, view, onPick, opens])
+  }, [gl, wall, view, onPick])
 
   // A priority above 0 hands the drawing over to this callback.
   useFrame((_, delta) => {
@@ -310,9 +305,7 @@ function Wall({
       uniforms.map.value = wall.maps[projectAt(at, images.length)]
       uniforms.angle.value = (at - place.current) * STEP
       uniforms.flat_.value = opened ? flat : 0
-      // A window at the front with nothing to open stays still.
-      const dead = slot === 0 && !opens[showing]
-      const out = !dead && (hover.current === at || (slot === 0 && invite))
+      const out = hover.current === at || (slot === 0 && invite)
       // A springy pop, in steps small enough to stay steady on a slow machine.
       const steps = Math.ceil(dt * 120)
       for (let i = 0; i < steps; i++) {

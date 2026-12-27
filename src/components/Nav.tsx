@@ -14,6 +14,15 @@ const navItems = [
   { label: 'Leadership', href: '/leadership' },
 ]
 
+const Delimiter = () => <span aria-hidden="true" className="h-3.5 w-0.5 rounded-full bg-accent" />
+
+/** What the Projects link says inside a case study. */
+const BackToProjects = () => (
+  <>
+    <span className="text-accent">Back to</span> <Delimiter /> Projects
+  </>
+)
+
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -41,6 +50,7 @@ export default function Nav() {
 
   const shortcut = apple ? '⌘K' : 'Ctrl K'
   const home = location.pathname === '/'
+  const caseStudy = location.pathname.startsWith('/projects/')
 
   return (
     <header
@@ -78,15 +88,19 @@ export default function Nav() {
               >
                 <Link
                   to={href}
-                  aria-current={isCurrent(href) ? 'page' : undefined}
+                  aria-current={location.pathname === href ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-2 py-0.5 font-display transition-colors',
                     isCurrent(href) ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
                   )}
                 >
-                  {label}
-                  {isCurrent(href) && (
-                    <span aria-hidden="true" className="h-3.5 w-0.5 rounded-full bg-accent" />
+                  {caseStudy && href === '/projects' ? (
+                    <BackToProjects />
+                  ) : (
+                    <>
+                      {label}
+                      {isCurrent(href) && <Delimiter />}
+                    </>
                   )}
                 </Link>
               </li>
@@ -111,6 +125,15 @@ export default function Nav() {
             <PixelMark className="h-6 w-auto" />
           </Link>
         </Tooltip>
+
+        {caseStudy && (
+          <Link
+            to="/projects"
+            className="flex min-h-11 items-center gap-2 font-display font-semibold text-ink"
+          >
+            <BackToProjects />
+          </Link>
+        )}
 
         <div className={cn('hidden items-center gap-8', home && 'md:flex')}>
           <ul className="flex items-center gap-7">

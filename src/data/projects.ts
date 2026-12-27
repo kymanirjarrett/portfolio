@@ -13,7 +13,7 @@ export interface Project {
   /** Extra line shown when space allows. */
   context?: string
   stack: string[]
-  caseStudy: string | null
+  caseStudy: string
   liveUrl: string | null
   repoUrl: string | null
   inDevelopment: boolean
@@ -27,13 +27,14 @@ export const projects: Project[] = [
     title: 'Vigil',
     kind: 'ETL observability platform',
     description:
-      'Vigil is an ETL observability platform I built to monitor AWS Glue pipelines in real time. It catches duration spikes and repeated failures, sends alerts before they cascade downstream, and runs on a security foundation with role-based access, audit logging, and row-level security on every table.',
+      'Vigil is an ETL observability platform. It catches duration spikes and repeated failures and sends alerts before they cascade downstream. I built and ran it on AWS Glue in real time, then seeded it with sample data so it does not need a paid AWS plan.',
     stack: [
       'React',
       'Vite',
       'Python',
       'FastAPI',
-      'PostgreSQL (Supabase)',
+      'PostgreSQL',
+      'Supabase',
       'Alembic',
       'boto3',
       'AWS Glue',
@@ -53,15 +54,16 @@ export const projects: Project[] = [
     title: 'Clausify',
     kind: 'AI contract analysis',
     description:
-      'Clausify is an AI contract analysis platform for freelancers and small businesses. Upload a contract and it scores the risk of every clause against industry-standard language, using a RAG pipeline built with LangChain and the Groq API. It runs on Spring Boot and MySQL with an Angular front end, and only ever stores the extracted text, never the contract itself. Currently in active development.',
+      'Clausify helps freelancers and small businesses read a contract before they sign it. It scores the risk from 0 to 100 and suggests fairer wording, using Groq through Spring AI. It runs on Spring Boot and MySQL with an Angular front end, and never stores the PDF itself.',
     stack: [
+      'Java',
       'Spring Boot',
-      'Spring Data JPA',
+      'Spring AI',
       'MySQL',
       'Angular',
       'Tailwind CSS',
-      'LangChain',
       'Groq',
+      'GitHub Actions',
     ],
     caseStudy: '/projects/clausify',
     liveUrl: 'https://clausifysolutions.vercel.app',
@@ -87,7 +89,7 @@ export const projects: Project[] = [
       'Azure App Service',
       'Azure SQL',
     ],
-    caseStudy: null,
+    caseStudy: '/projects/waypoint',
     liveUrl: 'https://waypoint-e0dcgkgub6dpbfdv.westus-01.azurewebsites.net',
     repoUrl: 'https://github.com/kymanirjarrett/waypoint',
     inDevelopment: false,
@@ -109,7 +111,7 @@ export const projects: Project[] = [
       'GoogleTest',
       'GitHub Actions',
     ],
-    caseStudy: null,
+    caseStudy: '/projects/subspot',
     liveUrl: null,
     repoUrl: 'https://github.com/kymanirjarrett/subspot',
     inDevelopment: false,
@@ -124,7 +126,7 @@ export const projects: Project[] = [
       "I replaced Bearcat Buddies' pen-and-paper recruitment process with a Power Automate system that credits every sign-up to the ambassador who recruited them, sends automatic welcome emails, and tracks quotas and attendance on a live dashboard. I also wrote the reset guide so whoever comes after me can run it without any technical background.",
     context: "Bearcat Buddies is UC's largest tutoring pathway into Cincinnati Public Schools.",
     stack: ['Power Automate', 'SharePoint', 'Excel', 'QR codes'],
-    caseStudy: null,
+    caseStudy: '/projects/bearcat-buddies',
     liveUrl: null,
     repoUrl: null,
     inDevelopment: false,

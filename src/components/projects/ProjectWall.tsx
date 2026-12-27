@@ -20,39 +20,14 @@ const WallScene = lazy(() => import('./WallScene'))
 /** Coming back from a case study returns to its window. */
 let lastFront = 0
 
-// The windows are drawn, not real links, so keyboards and screen readers use this one.
-const linkClass =
-  'pointer-events-auto sr-only font-semibold underline underline-offset-4 focus:not-sr-only focus-visible:outline-white'
-
-/** The best place to read more: the case study, then the live site, then the code. */
-function MoreLink({ project, onOpen }: { project: Project; onOpen: (e: MouseEvent) => void }) {
-  if (project.caseStudy)
-    return (
-      <Link to={project.caseStudy} onClick={onOpen} className={linkClass}>
-        Read the case study
-      </Link>
-    )
-  const href = project.liveUrl ?? project.repoUrl
-  if (!href) return null
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-      {project.liveUrl ? 'Visit the live site' : 'View the source'}
-    </a>
-  )
-}
-
 /**
  * Projects as windows on a round wall over the sea. A click on a name turns the
  * wall to that project, and the arrow keys step through them. A
- * click on a window flies into it and on to its case
- * study. Without one, the front window opens the live site or the code instead.
+ * click on a window flies into it and on to its case study.
  */
 export default function ProjectWall({ projects }: { projects: Project[] }) {
   const view = useRef<WallView>({ target: lastFront, opening: false })
   const [images] = useState(() => projects.map((p) => p.preview))
-  const [opens] = useState(() =>
-    projects.map((p) => Boolean(p.caseStudy ?? p.liveUrl ?? p.repoUrl))
-  )
   const [front, setFront] = useState(lastFront)
   const [opening, setOpening] = useState(false)
   const [ready, setReady] = useState(false)
@@ -72,25 +47,15 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
     if (view.current.opening) return
     view.current.target = nearestPlace(view.current.target, i, projects.length)
   }
-  const onPick = useCallback(
-    (place: number) => {
-      if (view.current.opening) return
-      const wasFront = view.current.target === place
-      view.current.target = place
-      const { caseStudy, liveUrl, repoUrl } = projects[projectAt(place, projects.length)]
-      if (!caseStudy) {
-        const href = liveUrl ?? repoUrl
-        if (wasFront && href) window.open(href, '_blank', 'noopener')
-        return
-      }
-      view.current.opening = true
-      setOpening(true)
-    },
-    [projects]
-  )
+  const onPick = useCallback((place: number) => {
+    if (view.current.opening) return
+    view.current.target = place
+    view.current.opening = true
+    setOpening(true)
+  }, [])
   const onArrive = useCallback(() => {
     const { caseStudy } = projects[projectAt(view.current.target, projects.length)]
-    navigate(caseStudy!)
+    navigate(caseStudy)
   }, [navigate, projects])
 
   // Going straight back revives this page with a window still open.
@@ -132,7 +97,6 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
         <Suspense fallback={null}>
           <WallScene
             images={images}
-            opens={opens}
             view={view}
             ready={ready}
             onLoad={onLoad}
@@ -201,7 +165,14 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
           )}
         >
           <p>{project.kind}</p>
-          <MoreLink project={project} onOpen={openFront} />
+          {/* The windows are drawn, not real links, so keyboards and screen readers use this one. */}
+          <Link
+            to={project.caseStudy}
+            onClick={openFront}
+            className="pointer-events-auto sr-only font-semibold underline underline-offset-4 focus:not-sr-only focus-visible:outline-white"
+          >
+            Read the case study
+          </Link>
         </div>
       </div>
     </main>

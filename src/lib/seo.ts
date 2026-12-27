@@ -54,11 +54,11 @@ function structuredData(page: Page) {
     ...(project
       ? [
           {
-            '@type': 'SoftwareSourceCode',
+            '@type': project.repoUrl ? 'SoftwareSourceCode' : 'CreativeWork',
             name: project.title,
             description: project.description,
             url: urlOf(page.path),
-            codeRepository: project.repoUrl,
+            ...(project.repoUrl && { codeRepository: project.repoUrl }),
             keywords: project.stack,
             author: { '@type': 'Person', '@id': PERSON_ID, name: person.name, url: SITE_URL },
           },

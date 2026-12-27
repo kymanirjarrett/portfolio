@@ -4,8 +4,11 @@ import { test, expect } from '@playwright/test'
 const routes = [
   { name: 'home', path: '/', widths: [1280, 1728, 375] },
   { name: 'experience', path: '/experience', widths: [1280, 1728, 375] },
-  { name: 'vigil', path: '/projects/vigil', widths: [1280, 1728, 2560] },
+  { name: 'vigil', path: '/projects/vigil', widths: [1280, 1728, 2560, 375] },
   { name: 'clausify', path: '/projects/clausify', widths: [1280, 1728, 2560] },
+  { name: 'waypoint', path: '/projects/waypoint', widths: [1280, 375] },
+  { name: 'subspot', path: '/projects/subspot', widths: [1280, 375] },
+  { name: 'bearcat-buddies', path: '/projects/bearcat-buddies', widths: [1280, 375] },
 ]
 
 for (const route of routes) {

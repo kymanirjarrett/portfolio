@@ -11,12 +11,10 @@ const actionClass =
 
 function ProjectActions({ project }: { project: Project }) {
   const links = [
-    project.caseStudy && { label: 'Read the case study', href: project.caseStudy, internal: true },
-    project.liveUrl && { label: 'Visit the live site', href: project.liveUrl, internal: false },
-    project.repoUrl && { label: 'View the source', href: project.repoUrl, internal: false },
+    { label: 'Read the case study', href: project.caseStudy, internal: true },
+    project.liveUrl && { label: 'Website', href: project.liveUrl, internal: false },
+    project.repoUrl && { label: 'Source Code', href: project.repoUrl, internal: false },
   ].filter((l): l is { label: string; href: string; internal: boolean } => Boolean(l))
-
-  if (links.length === 0) return null
 
   return (
     <ul

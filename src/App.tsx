@@ -10,9 +10,13 @@ import WaterCursor from './components/WaterCursor'
 import { CommandMenuProvider } from './contexts/CommandMenuContext'
 import { notFound, pages } from './data/pages'
 
+const caseStudy = () => import('./pages/CaseStudyPage')
 const load = {
-  '/projects/vigil': () => import('./pages/VigilCaseStudy'),
-  '/projects/clausify': () => import('./pages/ClausifyCaseStudy'),
+  '/projects/vigil': caseStudy,
+  '/projects/clausify': caseStudy,
+  '/projects/waypoint': caseStudy,
+  '/projects/subspot': caseStudy,
+  '/projects/bearcat-buddies': caseStudy,
   '/experience': () => import('./pages/ExperiencePage'),
   '/leadership': () => import('./pages/LeadershipPage'),
   '/projects': () => import('./pages/ProjectsPage'),
