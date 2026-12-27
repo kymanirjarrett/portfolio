@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 
 const navRoutes = [
-  { label: 'About', path: '/about', heading: 'About me' },
   { label: 'Projects', path: '/projects', heading: "Things I've built" },
-  { label: 'Experience', path: '/experience', heading: "Where I've worked" },
+  { label: 'Experience', path: '/experience', heading: 'Experience' },
   { label: 'Leadership', path: '/leadership', heading: 'Outside of code' },
 ]
 
@@ -30,8 +29,18 @@ test('logo links home', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Hey, I'm Kymani Jarrett")
 })
 
+test('nav lists Experience, Projects, Leadership in order', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const pageLinks = page
+    .getByRole('navigation', { name: 'Main' })
+    .locator('ul')
+    .first()
+    .getByRole('link')
+  await expect(pageLinks).toHaveText(['Experience', 'Projects', 'Leadership'])
+})
+
 test('has no resume and no contact nav link', async ({ page }) => {
-  for (const path of ['/', '/about', '/projects']) {
+  for (const path of ['/', '/experience', '/projects']) {
     await page.goto(path, { waitUntil: 'networkidle' })
     await expect(page.getByText(/view resume/i)).toHaveCount(0)
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -62,4 +71,77 @@ test('nav holds the contact icons, and the homepage does not repeat them', async
   await expect(nav.getByRole('link', { name: 'GitHub' })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toHaveCount(0)
+})
+
+test('experience spiral opens a stop when its name is clicked', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience', { waitUntil: 'networkidle' })
+  const card = page.getByRole('article', { name: 'UC IT Solutions Center' })
+  await expect(card).toHaveCSS('opacity', '0')
+  await page.getByRole('button', { name: 'UC IT Solutions Center' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(card).toHaveCSS('opacity', '1')
+  await expect(card.getByText(/Built the referral platform/)).toBeInViewport()
+})
+
+test('experience spiral keeps going after the last role, and scrolls straight back', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience', { waitUntil: 'networkidle' })
+  const found = page.getByTestId('found-card')
+  const last = page.getByRole('article', { name: 'Toyz Electronics' })
+  await page.getByRole('button', { name: 'Toyz Electronics' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(last).toHaveCSS('opacity', '1')
+
+  // Far more scrolling than the page is tall past this point.
+  await page.mouse.move(700, 450)
+  const lines = new Set<string>()
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.wheel(0, 700)
+        if (Number(await found.evaluate((el) => el.style.opacity)) > 0)
+          lines.add(await found.innerText())
+        return lines.size
+      },
+      { timeout: 20_000, intervals: [100] }
+    )
+    .toBeGreaterThan(1)
+  await expect(last).toHaveCSS('opacity', '0')
+
+  // Turning back leads straight to the last role, without another found card opening.
+  await page.evaluate(() => {
+    const opacity = (el: Element | null) => Number((el as HTMLElement).style.opacity)
+    const joke = document.querySelector('[data-testid="found-card"]')
+    const role = document.querySelector('[aria-labelledby="stop-toyz"]')
+    let shut = false
+    const from = window.scrollY
+    const watch = () => {
+      if (opacity(role) > 0) return
+      if (window.scrollY < from) {
+        if (opacity(joke) === 0) shut = true
+        else if (shut) document.body.dataset.jokeReopened = 'true'
+      }
+      requestAnimationFrame(watch)
+    }
+    watch()
+  })
+  await page.mouse.wheel(0, -900 * 1.9)
+  await expect(last).toHaveCSS('opacity', '1')
+  await expect(page.locator('body')).not.toHaveAttribute('data-joke-reopened')
+})
+
+test('a page plays out before the next one arrives', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects', { waitUntil: 'networkidle' })
+  await page.mouse.wheel(0, 600)
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Leadership' })
+    .click()
+  await expect(page.locator('[inert] h1')).toHaveText("Things I've built")
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outside of code')
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })

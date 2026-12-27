@@ -26,9 +26,11 @@ const FOV = 22
 interface NameBlocksProps {
   graph: boolean
   reduced: boolean
+  /** Called once the blocks are on screen. */
+  onReady: () => void
 }
 
-export default function NameBlocks({ graph, reduced }: NameBlocksProps) {
+export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps) {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const cells = useMemo(() => buildCells(), [])
   const geometry = useMemo(() => new RoundedBoxGeometry(BLOCK, 1, BLOCK, 3, 0.1), [])
@@ -49,6 +51,8 @@ export default function NameBlocks({ graph, reduced }: NameBlocksProps) {
     const graphColors = cells.map((c) => new THREE.Color(LEVEL_COLORS[c.level]))
     return { rest, graph: graphColors }
   }, [cells])
+
+  useEffect(onReady, [onReady])
 
   const clock = useThree((s) => s.clock)
   useEffect(() => {
