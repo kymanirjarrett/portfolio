@@ -336,12 +336,16 @@ function Wall({
   return null
 }
 
-export default function WallScene(props: SceneProps) {
-  const [ready, setReady] = useState(false)
+interface WallSceneProps extends SceneProps {
+  /** Shows the wall, once `onLoad` has reported its pictures ready. */
+  ready: boolean
+  onLoad: () => void
+}
+
+export default function WallScene({ ready, ...props }: WallSceneProps) {
   // Water shades every pixel, so slower machines draw fewer of them. Without a
   // graphics card that means a soft picture, which beats one that barely moves.
   const [maxDpr, setMaxDpr] = useState(1.75)
-  const onLoad = useMemo(() => () => setReady(true), [])
   return (
     <Canvas
       aria-hidden="true"
@@ -354,7 +358,7 @@ export default function WallScene(props: SceneProps) {
         iterations={4}
         onDecline={({ fps }) => setMaxDpr((dpr) => Math.min(dpr, fps < 20 ? 0.5 : 1))}
       >
-        <Wall {...props} onLoad={onLoad} />
+        <Wall {...props} />
       </PerformanceMonitor>
     </Canvas>
   )
