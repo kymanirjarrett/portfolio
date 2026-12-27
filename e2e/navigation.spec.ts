@@ -136,6 +136,40 @@ test('experience spiral keeps going after the last role, and scrolls straight ba
   await expect(page.locator('body')).not.toHaveAttribute('data-joke-reopened')
 })
 
+test('projects wall turns to a project when its name is clicked', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects', { waitUntil: 'networkidle' })
+  const name = (label: string) => page.getByRole('button', { name: label })
+  await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
+  // Pointing at a name does nothing. It takes a click.
+  await name('Subspot').hover()
+  await page.waitForTimeout(500)
+  await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
+  await name('Subspot').click()
+  await expect(name('Subspot')).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('link', { name: 'View the source' })).toHaveAttribute(
+    'href',
+    'https://github.com/kymanirjarrett/subspot'
+  )
+})
+
+test('clicking a project window opens its case study, and back returns to it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Clausify' }).click()
+  await expect(page.getByText('AI contract analysis')).toBeVisible()
+  // Let the wall settle before aiming at the window.
+  await page.waitForTimeout(1500)
+  await page.mouse.click(720, 380)
+  await expect(page).toHaveURL(/\/projects\/clausify$/, { timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clausify')
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Clausify' })).toHaveAttribute(
+    'aria-current',
+    'true'
+  )
+})
+
 test('a page plays out before the next one arrives', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/projects', { waitUntil: 'networkidle' })
@@ -166,6 +200,7 @@ for (const path of ['/', '/experience', '/projects', '/projects/vigil', '/leader
 
 test('projects sit in place under reduced motion', async ({ page }) => {
   await page.goto('/projects', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('article')).toHaveCount(5)
   for (const row of await page.getByRole('article').all())
     await expect(row).toHaveCSS('transform', 'none')
 })

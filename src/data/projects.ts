@@ -6,6 +6,8 @@ export interface ProjectLink {
 export interface Project {
   id: string
   title: string
+  /** Used where the full title is too long. */
+  shortTitle?: string
   kind: string
   description: string
   /** Extra line shown when space allows. */
@@ -15,6 +17,8 @@ export interface Project {
   liveUrl: string | null
   repoUrl: string | null
   inDevelopment: boolean
+  /** What the project's window shows, at 1440 by 820. */
+  preview: string
 }
 
 export const projects: Project[] = [
@@ -39,9 +43,10 @@ export const projects: Project[] = [
       'Render',
     ],
     caseStudy: '/projects/vigil',
-    liveUrl: 'https://vigil-three-amber.vercel.app',
+    liveUrl: 'https://vigil-etl.vercel.app',
     repoUrl: 'https://github.com/kymanirjarrett/vigil',
     inDevelopment: false,
+    preview: '/projects/vigil.webp',
   },
   {
     id: 'clausify',
@@ -59,13 +64,61 @@ export const projects: Project[] = [
       'Groq',
     ],
     caseStudy: '/projects/clausify',
-    liveUrl: null,
+    liveUrl: 'https://clausifysolutions.vercel.app',
     repoUrl: 'https://github.com/kymanirjarrett/clausify',
     inDevelopment: true,
+    preview: '/projects/clausify.webp',
+  },
+  {
+    id: 'waypoint',
+    title: 'Waypoint',
+    kind: 'Travel guide on Azure',
+    description:
+      'Waypoint is a travel guide I built with two teammates on ASP.NET Core MVC. I set up the project and its CI/CD, designed the shared layout and design system, and deployed it to Azure, where the app signs in to its database with a managed identity, so there are no stored passwords.',
+    context: "It runs on Azure's free tier, so the first visit can take about a minute to wake up.",
+    stack: [
+      'ASP.NET Core MVC',
+      '.NET 10',
+      'Entity Framework Core',
+      'SQL Server',
+      'Bootstrap',
+      'xUnit',
+      'GitHub Actions',
+      'Azure App Service',
+      'Azure SQL',
+    ],
+    caseStudy: null,
+    liveUrl: 'https://waypoint-e0dcgkgub6dpbfdv.westus-01.azurewebsites.net',
+    repoUrl: 'https://github.com/kymanirjarrett/waypoint',
+    inDevelopment: false,
+    preview: '/projects/waypoint.webp',
+  },
+  {
+    id: 'subspot',
+    title: 'Subspot',
+    kind: 'Premier League forecasts on iOS',
+    description:
+      "Subspot is an iOS app that forecasts the Premier League. A PyTorch model estimates each side's expected goals, and a multithreaded C++ engine simulates the rest of the season on the phone for title, top-four, and relegation odds. The app runs the same engine that I backtested over 1,722 matches.",
+    stack: [
+      'Swift',
+      'SwiftUI',
+      'Core ML',
+      'C++20',
+      'Python',
+      'PyTorch',
+      'GoogleTest',
+      'GitHub Actions',
+    ],
+    caseStudy: null,
+    liveUrl: null,
+    repoUrl: 'https://github.com/kymanirjarrett/subspot',
+    inDevelopment: false,
+    preview: '/projects/subspot.webp',
   },
   {
     id: 'bearcat-buddies',
     title: 'Bearcat Buddies recruitment automation',
+    shortTitle: 'Bearcat Buddies',
     kind: 'Power Automate system',
     description:
       "I replaced Bearcat Buddies' pen-and-paper recruitment process with a Power Automate system that credits every sign-up to the ambassador who recruited them, sends automatic welcome emails, and tracks quotas and attendance on a live dashboard. I also wrote the reset guide so whoever comes after me can run it without any technical background.",
@@ -75,5 +128,6 @@ export const projects: Project[] = [
     liveUrl: null,
     repoUrl: null,
     inDevelopment: false,
+    preview: '/projects/bearcat-buddies.webp',
   },
 ]

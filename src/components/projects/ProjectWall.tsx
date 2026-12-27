@@ -1,0 +1,154 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useIsPresent } from 'motion/react'
+import type { Project } from '@/data/projects'
+import { cn } from '@/lib/utils'
+import { nearestPlace, projectAt } from '@/lib/wall'
+import type { WallView } from './WallScene'
+
+const WallScene = lazy(() => import('./WallScene'))
+
+/** Coming back from a case study returns to its window. */
+let lastFront = 0
+
+const linkClass =
+  'inline-flex min-h-11 items-center font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-white'
+
+/** The best place to read more: the case study, then the live site, then the code. */
+function MoreLink({ project, onOpen }: { project: Project; onOpen: (e: MouseEvent) => void }) {
+  if (project.caseStudy)
+    return (
+      <Link to={project.caseStudy} onClick={onOpen} className={linkClass}>
+        Read the case study
+      </Link>
+    )
+  const href = project.liveUrl ?? project.repoUrl
+  if (!href) return null
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+      {project.liveUrl ? 'Visit the live site' : 'View the source'}
+    </a>
+  )
+}
+
+/**
+ * Projects as windows on a round wall over the sea. A click on a name turns the
+ * wall to that project. A click on a window flies into it and on to its case
+ * study, if it has one.
+ */
+export default function ProjectWall({ projects }: { projects: Project[] }) {
+  const view = useRef<WallView>({ target: lastFront, opening: false })
+  const [images] = useState(() => projects.map((p) => p.preview))
+  const [front, setFront] = useState(lastFront)
+  const [opening, setOpening] = useState(false)
+  const navigate = useNavigate()
+  const present = useIsPresent()
+  const project = projects[front]
+
+  const onFront = useCallback((i: number) => setFront((lastFront = i)), [])
+  const turnTo = (i: number) => {
+    if (view.current.opening) return
+    view.current.target = nearestPlace(view.current.target, i, projects.length)
+  }
+  const onPick = useCallback(
+    (place: number) => {
+      if (view.current.opening) return
+      view.current.target = place
+      if (!projects[projectAt(place, projects.length)].caseStudy) return
+      view.current.opening = true
+      setOpening(true)
+    },
+    [projects]
+  )
+  const onArrive = useCallback(() => {
+    const { caseStudy } = projects[projectAt(view.current.target, projects.length)]
+    navigate(caseStudy!)
+  }, [navigate, projects])
+
+  // Going straight back revives this page with a window still open.
+  useEffect(() => {
+    if (!present) return
+    view.current.opening = false
+    setOpening(false)
+  }, [present])
+
+  function openFront(e: MouseEvent) {
+    // Leave "open in a new tab" to the browser.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    onPick(nearestPlace(view.current.target, front, projects.length))
+  }
+
+  const overlay = cn('transition-opacity duration-300', opening && 'opacity-0')
+  return (
+    <main
+      id="main-content"
+      data-testid="project-wall"
+      className="relative h-[100svh] overflow-hidden bg-canvas"
+    >
+      <div className="absolute inset-0">
+        <Suspense fallback={null}>
+          <WallScene
+            images={images}
+            view={view}
+            onFront={onFront}
+            onPick={onPick}
+            onArrive={onArrive}
+          />
+        </Suspense>
+      </div>
+
+      {/* Sea haze behind the page links, so they stay readable over a window. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute left-0 top-0 hidden h-72 w-96 bg-[radial-gradient(farthest-side_at_0_0,theme(colors.canvas)_60%,transparent)] lg:block',
+          overlay
+        )}
+      />
+
+      <div className={cn('pointer-events-none absolute inset-x-0 top-24 lg:top-7', overlay)}>
+        <h1 className="heading-display text-center text-[clamp(2.25rem,1.2rem+3.4vw,5.5rem)] leading-none tracking-[-0.03em]">
+          Things I've built
+        </h1>
+      </div>
+
+      <div
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#03425F]/80 to-transparent px-4 pb-4 pt-20 text-center font-display text-white lg:pb-6',
+          overlay
+        )}
+      >
+        <ul
+          aria-label="Projects"
+          className="flex flex-wrap items-center justify-center gap-x-6 lg:gap-x-10"
+        >
+          {projects.map(({ id, title, shortTitle }, i) => (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => turnTo(i)}
+                aria-current={front === i ? 'true' : undefined}
+                className={cn(
+                  'pointer-events-auto min-h-11 text-lead font-semibold decoration-2 underline-offset-8 transition-opacity hover:opacity-100 focus-visible:outline-white',
+                  front === i ? 'underline' : 'opacity-80'
+                )}
+              >
+                {shortTitle ?? title}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div
+          aria-live="polite"
+          className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 text-small lg:text-body"
+        >
+          <p>{project.kind}</p>
+          <span className="pointer-events-auto empty:hidden">
+            <MoreLink project={project} onOpen={openFront} />
+          </span>
+        </div>
+      </div>
+    </main>
+  )
+}
