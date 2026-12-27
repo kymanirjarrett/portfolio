@@ -1,4 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useIsPresent } from 'motion/react'
 import type { Project } from '@/data/projects'
@@ -46,9 +55,17 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
   )
   const [front, setFront] = useState(lastFront)
   const [opening, setOpening] = useState(false)
+  const [ready, setReady] = useState(false)
   const navigate = useNavigate()
   const present = useIsPresent()
   const project = projects[front]
+
+  const onLoad = useCallback(() => setReady(true), [])
+  // The names wait for the wall, but not forever if it fails to load.
+  useEffect(() => {
+    const late = setTimeout(onLoad, 5000)
+    return () => clearTimeout(late)
+  }, [onLoad])
 
   const onFront = useCallback((i: number) => setFront((lastFront = i)), [])
   const turnTo = (i: number) => {
@@ -117,6 +134,8 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
             images={images}
             opens={opens}
             view={view}
+            ready={ready}
+            onLoad={onLoad}
             onFront={onFront}
             onPick={onPick}
             onArrive={onArrive}
@@ -146,7 +165,8 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
       <div
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#03425F]/80 to-transparent px-4 pb-4 pt-20 text-center font-display text-white lg:pb-6',
-          overlay
+          overlay,
+          ready ? 'enter-fade' : 'invisible'
         )}
       >
         <ul
@@ -154,7 +174,11 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
           className="flex flex-wrap items-center justify-center gap-x-6 lg:gap-x-10"
         >
           {projects.map(({ id, title, shortTitle }, i) => (
-            <li key={id}>
+            <li
+              key={id}
+              className={cn(ready && 'enter-up')}
+              style={{ '--delay': `${300 + i * 90}ms` } as CSSProperties}
+            >
               <button
                 type="button"
                 onClick={() => turnTo(i)}
@@ -171,7 +195,10 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
         </ul>
         <div
           aria-live="polite"
-          className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 text-small lg:text-body"
+          className={cn(
+            'flex min-h-11 flex-wrap items-center justify-center gap-x-4 text-small [--delay:800ms] lg:text-body',
+            ready && 'enter-up'
+          )}
         >
           <p>{project.kind}</p>
           <MoreLink project={project} onOpen={openFront} />
