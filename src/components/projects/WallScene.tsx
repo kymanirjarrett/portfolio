@@ -253,7 +253,8 @@ function Wall({
 
   // A priority above 0 hands the drawing over to this callback.
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05)
+    // Long frames count in full, so a slow machine still turns and zooms on time.
+    const dt = Math.min(delta, 0.25)
     const { target, opening } = view.current
     place.current += (target - place.current) * (1 - Math.exp(-6 * dt))
     const centre = Math.round(place.current)
@@ -293,7 +294,8 @@ function Wall({
 
 export default function WallScene(props: SceneProps) {
   const [ready, setReady] = useState(false)
-  // Water shades every pixel, so slower machines draw fewer of them.
+  // Water shades every pixel, so slower machines draw fewer of them. Without a
+  // graphics card that means a soft picture, which beats one that barely moves.
   const [maxDpr, setMaxDpr] = useState(1.75)
   const onLoad = useMemo(() => () => setReady(true), [])
   return (
@@ -301,10 +303,13 @@ export default function WallScene(props: SceneProps) {
       aria-hidden="true"
       flat
       linear
-      dpr={[1, maxDpr]}
+      dpr={[Math.min(1, maxDpr), maxDpr]}
       className={`touch-pan-y transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
     >
-      <PerformanceMonitor onDecline={() => setMaxDpr(1)}>
+      <PerformanceMonitor
+        iterations={4}
+        onDecline={({ fps }) => setMaxDpr((dpr) => Math.min(dpr, fps < 20 ? 0.5 : 1))}
+      >
         <Wall {...props} onLoad={onLoad} />
       </PerformanceMonitor>
     </Canvas>

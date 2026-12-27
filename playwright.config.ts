@@ -18,6 +18,8 @@ export default defineConfig({
   // The navigation suite runs the live WebGL scenes, and a browser that has done
   // so can fail large full-page captures afterwards. `npm run test:e2e` runs each
   // project in its own process so the snapshot suite never shares a browser.
+  // Navigation runs one test at a time: two live scenes at once starve each other
+  // on a machine without a graphics card, and their timing falls apart.
   projects: [
     {
       name: 'snapshots',
