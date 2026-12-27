@@ -71,7 +71,7 @@ void main() {
   vec2 p = world.xz;
   float far = length(world - eye), fade = 1. / (1. + far * far * .012);
   // How far into the water this point is. Below zero is sand.
-  float shore = 5.9 + .4 * sin(p.x * .33 + .6) + .18 * sin(p.x * .87 + 2.)
+  float shore = 5.4 + .4 * sin(p.x * .33 + .6) + .18 * sin(p.x * .87 + 2.)
               + .3 * cloud(p * .6) - .012 * p.x * p.x + p.y;
   float in_ = shore + .26 * sin(time * .55) + .1 * sin(time * .9 + p.x * .4);
 
@@ -138,9 +138,12 @@ export interface WallSize {
   lift: number
 }
 
-/** A window curves with the wall, and flattens to fill the screen as `flat_` goes to 1. */
+/**
+ * A window curves with the wall. It turns edge-on as `fold` goes to 1, and
+ * flattens to fill the screen as `flat_` goes to 1.
+ */
 export const windowVertex = ({ radius, arc, height, lift }: WallSize) => `
-uniform float angle, flat_;
+uniform float angle, flat_, fold;
 uniform vec4 screen; // width, height, centre y, z
 varying vec2 at;
 varying float light;
@@ -149,8 +152,13 @@ void main() {
   float a = angle + (uv.x - .5) * ${arc.toFixed(4)};
   vec3 curved = vec3(sin(a) * ${radius.toFixed(3)}, ${lift.toFixed(3)} + uv.y * ${height.toFixed(3)},
                      -cos(a) * ${radius.toFixed(3)});
+  // Turn around the window's own upright axis, like a door on a centre pin.
+  vec3 pin = vec3(sin(angle), 0, -cos(angle)) * ${radius.toFixed(3)};
+  float turn = fold * 1.15, c = cos(turn), s = sin(turn);
+  vec3 off = vec3(curved.x - pin.x, curved.y, curved.z - pin.z);
+  curved = vec3(pin.x + c * off.x + s * off.z, off.y, pin.z - s * off.x + c * off.z);
   vec3 facing = vec3((uv.x - .5) * screen.x, screen.z + (uv.y - .5) * screen.y, screen.w);
-  light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)), 1., flat_);
+  light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)) - .25 * abs(fold), 1., flat_);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(curved, facing, flat_), 1);
 }`
 

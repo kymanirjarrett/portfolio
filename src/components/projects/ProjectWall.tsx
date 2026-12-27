@@ -102,7 +102,7 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
       <div
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute left-0 top-0 hidden h-72 w-96 bg-[radial-gradient(farthest-side_at_0_0,theme(colors.canvas)_60%,transparent)] lg:block',
+          'pointer-events-none absolute left-0 top-0 hidden h-52 w-80 bg-[radial-gradient(farthest-side_at_0_0,theme(colors.canvas)_60%,transparent)] lg:block',
           overlay
         )}
       />

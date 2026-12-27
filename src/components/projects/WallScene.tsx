@@ -26,7 +26,7 @@ export interface WallView {
 
 const STEP = Math.PI / 3
 const WALL: WallSize = { radius: 4.6, arc: STEP * 0.9, height: 2.46, lift: 0.2 }
-const EYE = new THREE.Vector3(0, 1.62, -0.85)
+const EYE = new THREE.Vector3(0, 1.62, 0.35)
 /** Two windows on either side of the front one cover everything in view. */
 const SLOTS = [-2, -1, 0, 1, 2]
 const ASPECT = 1440 / 820
@@ -87,6 +87,7 @@ function createWall(images: string[], onLoad: () => void) {
       map: { value: maps[0] },
       angle: { value: 0 },
       flat_: { value: 0 },
+      fold: { value: 0 },
       hover: { value: 0 },
       screen: { value: screen },
     }
@@ -127,7 +128,7 @@ function createWall(images: string[], onLoad: () => void) {
       mirror.setSize((width * dpr) / 1.5, (height * dpr) / 1.5)
       water.size.value.set(width * dpr, height * dpr)
       // Fit the front window to the width, with its neighbours peeking in when there is room.
-      const across = Math.tan(((aspect < 1 ? 66 : 97) * Math.PI) / 360)
+      const across = Math.tan(((aspect < 1 ? 52 : 97) * Math.PI) / 360)
       camera.fov = (Math.atan(Math.min(across / aspect, 1.15)) * 360) / Math.PI
       camera.aspect = aspect
       camera.setViewOffset(width, height, 0, height * SHIFT, width, height)
@@ -265,6 +266,9 @@ function Wall({
       if (zoom.current === 1) onArrive()
     }
     const flat = ease(zoom.current)
+    // Between two places the windows turn edge-on, then open again on arrival.
+    const off = Math.min(1, Math.abs(place.current - centre) * 2)
+    const fold = off * off * (3 - 2 * off) * Math.sign(target - place.current || 1)
 
     const showing = projectAt(centre, images.length)
     if (showing !== front.current) onFront((front.current = showing))
@@ -275,6 +279,7 @@ function Wall({
       uniforms.map.value = wall.maps[projectAt(at, images.length)]
       uniforms.angle.value = (at - place.current) * STEP
       uniforms.flat_.value = opened ? flat : 0
+      uniforms.fold.value = fold
       uniforms.hover.value += (Number(hover.current === at) - uniforms.hover.value) * 0.2
       mesh.renderOrder = opened ? 2 : 1
       mesh.material.depthTest = !opened
