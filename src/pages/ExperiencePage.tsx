@@ -6,6 +6,7 @@ import { experience, type ExperienceItem } from '@/data/experience'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useWebGL } from '@/hooks/useWebGL'
+import { cn } from '@/lib/utils'
 
 const lastYear = (text: string) => text.match(/\d{4}$/)![0]
 
@@ -61,7 +62,9 @@ export default function ExperiencePage() {
   const inset = PADDING + (STAMP - LOGO) / 2
   return (
     <main id="main-content" className="with-rail bg-canvas pb-section pt-28 lg:pt-24">
-      <div className="px-gutter">
+      {/* This list is also the prerendered page. It waits, so most visitors go
+          straight to the spiral, but it still shows up if the spiral is slow. */}
+      <div className={cn('px-gutter', !short && 'enter-up [--delay:1500ms]')}>
         <h1 className="heading-display text-[clamp(2.75rem,1.6rem+5vw,8rem)] leading-[0.95] tracking-[-0.03em]">
           Experience
         </h1>
