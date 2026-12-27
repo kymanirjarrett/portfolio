@@ -34,7 +34,8 @@ function MoreLink({ project, onOpen }: { project: Project; onOpen: (e: MouseEven
 
 /**
  * Projects as windows on a round wall over the sea. A click on a name turns the
- * wall to that project. A click on a window flies into it and on to its case
+ * wall to that project, and the left and right arrow keys step through them. A
+ * click on a window flies into it and on to its case
  * study. Without one, the front window opens the live site or the code instead.
  */
 export default function ProjectWall({ projects }: { projects: Project[] }) {
@@ -80,6 +81,20 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
     if (!present) return
     view.current.opening = false
     setOpening(false)
+  }, [present])
+
+  useEffect(() => {
+    if (!present) return
+    function onKey(e: KeyboardEvent) {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+      if (!step || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      // The command menu has its own use for these keys.
+      if ((e.target as Element).closest?.('input, [role="dialog"]')) return
+      if (view.current.opening) return
+      view.current.target = Math.round(view.current.target) + step
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [present])
 
   function openFront(e: MouseEvent) {

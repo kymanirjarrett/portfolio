@@ -141,6 +141,10 @@ test('projects wall turns to a project when its name is clicked', async ({ page 
   await page.goto('/projects', { waitUntil: 'networkidle' })
   const name = (label: string) => page.getByRole('button', { name: label })
   await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('ArrowRight')
+  await expect(name('Clausify')).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
   // Pointing at a name does nothing. It takes a click.
   await name('Subspot').hover()
   await page.waitForTimeout(500)
