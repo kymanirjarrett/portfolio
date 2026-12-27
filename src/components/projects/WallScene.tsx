@@ -25,7 +25,7 @@ export interface WallView {
 }
 
 const STEP = Math.PI / 3
-const WALL: WallSize = { radius: 4.6, arc: STEP * 0.9, height: 2.46, lift: 0.2 }
+const WALL: WallSize = { radius: 4.6, arc: STEP * 0.9, height: 2.46, lift: 0.2, grow: 1.1 }
 const EYE = new THREE.Vector3(0, 1.62, -0.75)
 /** Two windows on either side of the front one cover everything in view. */
 const SLOTS = [-2, -1, 0, 1, 2]
@@ -36,9 +36,9 @@ const ZOOM_SECONDS = 1.05
 const SWING = 0.7
 /** How briskly the wall glides to where it is sent. */
 const GLIDE = 7
-/** The front window glows this often, for this long, in seconds, to invite a click. */
-const GLOW_EVERY = 4
-const GLOW_FOR = 1.4
+/** The front window pops out this often, for this long, in seconds, to invite a click. */
+const POP_EVERY = 3.5
+const POP_FOR = 0.45
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
@@ -93,7 +93,7 @@ function createWall(images: string[], onLoad: () => void) {
       map: { value: maps[0] },
       angle: { value: 0 },
       flat_: { value: 0 },
-      glow: { value: 0 },
+      pop: { value: 0 },
       screen: { value: screen },
     }
     const mesh = (reflected: number) => {
@@ -116,7 +116,7 @@ function createWall(images: string[], onLoad: () => void) {
     reflection.scale.y = -1
     above.add(front)
     below.add(reflection)
-    return { slot, uniforms, front, reflection }
+    return { slot, uniforms, front, reflection, popSpeed: 0 }
   })
 
   return {
@@ -136,7 +136,7 @@ function createWall(images: string[], onLoad: () => void) {
       EYE.z = aspect < 1 ? 0.35 : -0.75
       camera.position.copy(EYE)
       // Fit the front window to the width, with its neighbours peeking in when there is room.
-      const across = Math.tan(((aspect < 1 ? 52 : 97) * Math.PI) / 360)
+      const across = Math.tan(((aspect < 1 ? 55 : 97) * Math.PI) / 360)
       camera.fov = (Math.atan(Math.min(across / aspect, 1.15)) * 360) / Math.PI
       camera.aspect = aspect
       camera.setViewOffset(width, height, 0, height * SHIFT, width, height)
@@ -201,8 +201,16 @@ function Wall({
         ),
         wall.camera
       )
-      // Where the ray leaves the round wall.
       const { origin: o, direction: d } = ray.ray
+      // The flat window at the front, when the wall is still.
+      const front = Math.round(place.current)
+      if (d.z < 0 && Math.abs(place.current - front) < 0.05) {
+        const s = (-WALL.radius - o.z) / d.z
+        const up = (o.y + d.y * s - WALL.lift) / WALL.height
+        const across = Math.abs(o.x + d.x * s) / (WALL.radius * WALL.arc)
+        if (up > 0 && up < WALL.grow && across < WALL.grow / 2) return front
+      }
+      // Where the ray leaves the round wall.
       const a = d.x * d.x + d.z * d.z
       const b = o.x * d.x + o.z * d.z
       const c = o.x * o.x + o.z * o.z - WALL.radius ** 2
@@ -289,23 +297,29 @@ function Wall({
 
     const resting = !opening && Math.abs(target - place.current) < 0.01
     rested.current = resting ? rested.current + dt : 0
-    // The first glow comes a second after the wall stops.
-    const beat = (rested.current + GLOW_EVERY - 1) % GLOW_EVERY
-    const invite = resting && beat < GLOW_FOR ? Math.sin((beat / GLOW_FOR) * Math.PI) ** 2 : 0
+    // The first pop comes a second after the wall stops.
+    const invite = resting && (rested.current + POP_EVERY - 1) % POP_EVERY < POP_FOR
 
     const showing = projectAt(centre, images.length)
     if (showing !== front.current) onFront((front.current = showing))
 
-    for (const { slot, uniforms, front: mesh, reflection } of wall.windows) {
+    for (const window of wall.windows) {
+      const { slot, uniforms, front: mesh, reflection } = window
       const at = centre + slot
       const opened = opening && slot === 0
       uniforms.map.value = wall.maps[projectAt(at, images.length)]
       uniforms.angle.value = (at - place.current) * STEP
       uniforms.flat_.value = opened ? flat : 0
-      // A window at the front with nothing to open stays dark.
+      // A window at the front with nothing to open stays still.
       const dead = slot === 0 && !opens[showing]
-      const lit = dead ? 0 : Math.max(Number(hover.current === at), slot === 0 ? invite : 0)
-      uniforms.glow.value += (lit - uniforms.glow.value) * (1 - Math.exp(-12 * dt))
+      const out = !dead && (hover.current === at || (slot === 0 && invite))
+      // A springy pop, in steps small enough to stay steady on a slow machine.
+      const steps = Math.ceil(dt * 120)
+      for (let i = 0; i < steps; i++) {
+        const pull = (Number(out) - uniforms.pop.value) * 320 - window.popSpeed * 17
+        window.popSpeed += (pull * dt) / steps
+        uniforms.pop.value += (window.popSpeed * dt) / steps
+      }
       mesh.renderOrder = opened ? 2 : 1
       mesh.material.depthTest = !opened
       reflection.visible = !opened || flat < 0.02

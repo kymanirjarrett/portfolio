@@ -136,26 +136,29 @@ export interface WallSize {
   height: number
   /** Gap between the windows and the water. */
   lift: number
+  /** How much larger the front window is. */
+  grow: number
 }
 
 /**
- * The front window hangs flat, and the rest curve with the wall. A window flattens
- * to fill the screen as `flat_` goes to 1. The mesh reaches past the window's
- * edges to leave room for its glow.
+ * The front window hangs flat and larger, and the rest curve with the wall. A
+ * window swells as `pop` goes to 1, and flattens to fill the screen as `flat_`
+ * does. The mesh reaches past the window's edges to leave room for its shadow.
  */
-export const windowVertex = ({ radius, arc, height, lift }: WallSize) => `
-uniform float angle, flat_;
+export const windowVertex = ({ radius, arc, height, lift, grow }: WallSize) => `
+uniform float angle, flat_, pop;
 uniform vec4 screen; // width, height, centre y, z
 varying vec2 at;
 varying float light;
 void main() {
   at = (uv - .5) * vec2(1.2, 1.35) + .5;
-  float across = (at.x - .5) * ${arc.toFixed(4)}, a = angle + across;
+  float bend = smoothstep(0., 1., abs(angle) / ${(Math.PI / 3).toFixed(4)});
+  float grown = mix(${grow.toFixed(3)}, 1., bend), size = grown * (1. + .06 * pop);
+  float across = (at.x - .5) * ${arc.toFixed(4)} * size, a = angle + across;
   vec2 curved = vec2(sin(a), -cos(a));
   vec2 straight = vec2(sin(angle), -cos(angle)) + across * vec2(cos(angle), sin(angle));
-  float bend = smoothstep(0., 1., abs(angle) / ${(Math.PI / 3).toFixed(4)});
   vec2 on = mix(straight, curved, bend) * ${radius.toFixed(3)};
-  vec3 hung = vec3(on.x, ${lift.toFixed(3)} + at.y * ${height.toFixed(3)}, on.y);
+  vec3 hung = vec3(on.x, ${lift.toFixed(3)} + (.5 * grown + (at.y - .5) * size) * ${height.toFixed(3)}, on.y);
   vec3 facing = vec3((at.x - .5) * screen.x, screen.z + (at.y - .5) * screen.y, screen.w);
   light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)), 1., flat_);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(hung, facing, flat_), 1);
@@ -163,7 +166,7 @@ void main() {
 
 export const windowFragment = ({ radius, arc, height }: WallSize) => `
 uniform sampler2D map;
-uniform float flat_, glow, reflected;
+uniform float flat_, pop, reflected;
 varying vec2 at;
 varying float light;
 void main() {
@@ -173,12 +176,14 @@ void main() {
   vec2 q = abs(at - .5) * box - box * .5 + r;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
   float aa = fwidth(d), alpha = 1. - smoothstep(-aa, aa, d);
-  // Light spills onto the air around it.
-  float halo = exp(-max(d, 0.) * 9.) * smoothstep(.36, .1, d) * glow * .85 * (1. - flat_);
-  float seen = max(alpha, halo);
+  // Popping out casts a shadow below.
+  vec2 s = abs(at - .5 + vec2(0, .035)) * box - box * .5 + .12;
+  float under = length(max(s, 0.)) + min(max(s.x, s.y), 0.) - .12;
+  float shadow = smoothstep(.24, -.1, under) * clamp(pop, 0., 1.) * .4 * (1. - flat_);
+  float seen = max(alpha, shadow);
   if (seen < .01) discard;
-  vec3 c = texture2D(map, clamp(at, 0., 1.)).rgb * light + glow * .05;
+  vec3 c = texture2D(map, clamp(at, 0., 1.)).rgb * light;
   c = mix(c, vec3(1), smoothstep(-.035 - aa, -.03, d) * (1. - flat_) * .9);
-  c = mix(vec3(.05, .68, .80), c, max(alpha, 1. - glow));
+  c = mix(vec3(.03, .17, .24), c, alpha / seen);
   gl_FragColor = vec4(c, seen * mix(1., smoothstep(1.05, 0., at.y) * .95, reflected));
 }`
