@@ -79,6 +79,10 @@ function job(
   ctx.fillText(name, x + 70, cy + 12)
 }
 
+/*
+ * One per card of a lap (ENDLESS_GAP). Stops cover places 0 and 5: Smucker is a
+ * 5 and ITSC a 0, so each company's photos sit in the places next to its own.
+ */
 export const panels: Panel[] = [
   {
     ink: INK,
@@ -88,6 +92,12 @@ export const panels: Panel[] = [
       const bands = ['#7FCBD6', '#46AFC0', '#1F8FA3', '#E9F7F4', SAND]
       bands.forEach((c, i) => wave(ctx, c, w, h, h * (0.4 + i * 0.115), i * 1.7))
     },
+  },
+  {
+    label: 'ITSC desk',
+    ink: '#ffffff',
+    src: '/photos/itsc-desk.webp',
+    draw: (ctx, w, h) => fill(ctx, '#5B5752', w, h),
   },
   {
     label: 'Commits',
@@ -111,39 +121,6 @@ export const panels: Panel[] = [
     },
   },
   {
-    label: 'Smucker HQ',
-    ink: '#ffffff',
-    src: '/photos/smucker-sign.webp',
-    draw: (ctx, w, h) => fill(ctx, '#7FA05A', w, h),
-  },
-  {
-    label: 'Pipelines',
-    ink: '#ffffff',
-    draw(ctx, w, h) {
-      // A finished CI run: every check green, feeding one deploy.
-      fill(ctx, '#17211C', w, h)
-      const deploy = { x: 362, y: 112, w: 222, h: 96 }
-      const middle = deploy.y + deploy.h / 2
-      ;['lint', 'test', 'build'].forEach((name, i) => {
-        const y = 36 + i * 92
-        ctx.lineWidth = 5
-        ctx.strokeStyle = '#4CC38A'
-        ctx.beginPath()
-        ctx.moveTo(236, y + 32)
-        ctx.bezierCurveTo(306, y + 32, 292, middle, deploy.x, middle)
-        ctx.stroke()
-        job(ctx, name, 32, y, 204, 64, '#2B3A32', '#2FA36B')
-      })
-      job(ctx, 'deploy', deploy.x, deploy.y, deploy.w, deploy.h, '#2FA36B', INK)
-    },
-  },
-  {
-    label: 'Intern showcase',
-    ink: '#ffffff',
-    src: '/photos/smucker-showcase.webp',
-    draw: (ctx, w, h) => fill(ctx, '#A3947A', w, h),
-  },
-  {
     label: 'Palm',
     ink: INK,
     src: '/palm-poster.webp',
@@ -151,6 +128,12 @@ export const panels: Panel[] = [
       fill(ctx, '#D4ECF2', w, h)
       wave(ctx, SAND, w, h, h * 0.8, 1)
     },
+  },
+  {
+    label: 'Smucker HQ',
+    ink: '#ffffff',
+    src: '/photos/smucker-sign.webp',
+    draw: (ctx, w, h) => fill(ctx, '#7FA05A', w, h),
   },
   {
     label: 'Ship it',
@@ -189,5 +172,44 @@ export const panels: Panel[] = [
       wave(ctx, '#46AFC0', w, h, h * 0.77, 0.4)
       wave(ctx, '#BFE6EE', w, h, h * 0.86, 2.4)
     },
+  },
+  {
+    label: 'Smucker team',
+    ink: INK,
+    src: '/photos/smucker-team.webp',
+    draw: (ctx, w, h) => fill(ctx, '#3AA5A8', w, h),
+  },
+  {
+    label: 'Pipelines',
+    ink: '#ffffff',
+    draw(ctx, w, h) {
+      // A finished CI run: every check green, feeding one deploy.
+      fill(ctx, '#17211C', w, h)
+      const deploy = { x: 362, y: 112, w: 222, h: 96 }
+      const middle = deploy.y + deploy.h / 2
+      ;['lint', 'test', 'build'].forEach((name, i) => {
+        const y = 36 + i * 92
+        ctx.lineWidth = 5
+        ctx.strokeStyle = '#4CC38A'
+        ctx.beginPath()
+        ctx.moveTo(236, y + 32)
+        ctx.bezierCurveTo(306, y + 32, 292, middle, deploy.x, middle)
+        ctx.stroke()
+        job(ctx, name, 32, y, 204, 64, '#2B3A32', '#2FA36B')
+      })
+      job(ctx, 'deploy', deploy.x, deploy.y, deploy.w, deploy.h, '#2FA36B', INK)
+    },
+  },
+  {
+    label: 'Intern showcase',
+    ink: '#ffffff',
+    src: '/photos/smucker-showcase.webp',
+    draw: (ctx, w, h) => fill(ctx, '#A3947A', w, h),
+  },
+  {
+    label: 'ITSC team',
+    ink: INK,
+    src: '/photos/itsc-team.webp',
+    draw: (ctx, w, h) => fill(ctx, '#B08A5E', w, h),
   },
 ]
