@@ -2,7 +2,7 @@ import { generateGraph, GRAPH_SEED, GRID_ROWS, LEVEL_COLORS } from '@/lib/nameGr
 
 /*
  * Pictures for the cards between stops. Each is drawn in code or loaded from
- * `src`, so a photo can replace a drawing by swapping one entry.
+ * `src`.
  */
 
 export interface Panel {
@@ -111,23 +111,10 @@ export const panels: Panel[] = [
     },
   },
   {
-    // Stand-in: to be replaced by an internship photo or a project screenshot.
-    label: 'Golden hour',
+    label: 'Smucker HQ',
     ink: '#ffffff',
-    draw(ctx, w, h) {
-      const sky = ctx.createLinearGradient(0, 0, 0, h)
-      sky.addColorStop(0, '#F7B733')
-      sky.addColorStop(0.62, '#F0703C')
-      fill(ctx, '#17443A', w, h)
-      ctx.fillStyle = sky
-      ctx.fillRect(0, 0, w, h * 0.66)
-      disc(ctx, '#FFE9B0', w * 0.62, h * 0.5, 64)
-      wave(ctx, '#17443A', w, h, h * 0.68, 0.6)
-      ctx.fillStyle = '#FFE9B0'
-      for (let i = 0; i < 5; i++) {
-        ctx.fillRect(w * 0.62 - 52 + i * 9, h * 0.75 + i * 15, 104 - i * 18, 4)
-      }
-    },
+    src: '/photos/smucker-sign.webp',
+    draw: (ctx, w, h) => fill(ctx, '#7FA05A', w, h),
   },
   {
     label: 'Pipelines',
@@ -151,20 +138,10 @@ export const panels: Panel[] = [
     },
   },
   {
-    // Stand-in: to be replaced by an internship photo or a project screenshot.
-    label: 'Roots',
+    label: 'Intern showcase',
     ink: '#ffffff',
-    draw(ctx, w, h) {
-      fill(ctx, GREEN, w, h)
-      ctx.lineWidth = 46
-      for (let i = -3; i < 8; i++) {
-        ctx.strokeStyle = [GOLD, INK, '#1F9A6B'][(i + 3) % 3]
-        ctx.beginPath()
-        ctx.moveTo(i * 92, h + 40)
-        ctx.lineTo(i * 92 + h * 0.9, -40)
-        ctx.stroke()
-      }
-    },
+    src: '/photos/smucker-showcase.webp',
+    draw: (ctx, w, h) => fill(ctx, '#A3947A', w, h),
   },
   {
     label: 'Palm',
