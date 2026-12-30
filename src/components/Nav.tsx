@@ -56,7 +56,7 @@ export default function Nav() {
       )}
     >
       {!home && (
-        <nav aria-label="Main" className="hidden pl-gutter pt-6 lg:block">
+        <nav aria-label="Main" className="nav-rail hidden pl-gutter pt-6 lg:block">
           <div className="enter-side flex items-center gap-3 [--delay:350ms]">
             <Tooltip label="Home" align="start">
               <Link
