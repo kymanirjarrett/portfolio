@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { EMAIL } from '@/lib/contact'
+import { isCommandMenuShortcut } from '@/lib/platform'
 import { CommandMenuProvider, useCommandMenu } from '@/contexts/CommandMenuContext'
 
 function Trigger() {
@@ -40,6 +42,27 @@ describe('CommandMenu', () => {
 
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['k', {}],
+    ['Ctrl+Shift+K', { ctrlKey: true, shiftKey: true }],
+    ['Ctrl+Alt+K', { ctrlKey: true, altKey: true }],
+    ['Ctrl+J', { ctrlKey: true, key: 'j' }],
+  ])('leaves %s alone', (_name, keys) => {
+    expect(isCommandMenuShortcut(new KeyboardEvent('keydown', { key: 'k', ...keys }))).toBe(false)
+  })
+
+  it('copies the email, and says so', async () => {
+    const user = userEvent.setup()
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    renderMenu()
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    await user.click(await screen.findByRole('option', { name: /Email/ }))
+    expect(write).toHaveBeenCalledWith(EMAIL)
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Email address copied')
+    )
   })
 
   it('returns focus to the trigger when it closes', async () => {

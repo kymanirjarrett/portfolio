@@ -84,6 +84,14 @@ describe('Home', () => {
     expect(control).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('keeps showing the graph when the hovering mouse clicks', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    await user.hover(nameControl())
+    await user.click(nameControl())
+    expect(nameControl()).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it.each([
     { reduced: false, peeks: 'true' },
     { reduced: true, peeks: 'false' },

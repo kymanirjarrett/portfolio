@@ -7,6 +7,9 @@ describe('parallax', () => {
       expect(Math.abs(drift(from, 600, 900))).toBeLessThan(600 * 0.11)
     }
     expect(drift(0, 600, 900)).toBeCloseTo(0)
+    // It moves against the scroll.
+    expect(drift(-400, 600, 900)).toBeGreaterThan(0)
+    expect(drift(400, 600, 900)).toBeLessThan(0)
   })
 
   it('lands flyers in order, and all of them by the end', () => {

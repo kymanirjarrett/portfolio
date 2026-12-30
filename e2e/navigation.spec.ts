@@ -286,3 +286,48 @@ test('leadership photos further down wait until they are needed', async ({ page 
   expect([...photos].filter((url) => /ubsa-night|flyer/.test(url))).toEqual([])
   expect(photos.size).toBeLessThan(12)
 })
+
+test('keys meant for something else leave the open project alone', async ({ page }) => {
+  await page.goto('/projects/vigil', { waitUntil: 'networkidle' })
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(page.locator('#root > header')).toHaveAttribute('inert')
+  // Alt+Right is the browser's own "forward".
+  await page.keyboard.press('Alt+ArrowRight')
+  await expect(title).toHaveText('Vigil')
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Vigil' })).toBeVisible()
+})
+
+test('everything on the leadership page arrives by the time it is scrolled to', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/leadership', { waitUntil: 'networkidle' })
+  const jump = (selector: string, block: ScrollLogicalPosition) =>
+    page.locator(selector).evaluate((el, block) => el.scrollIntoView({ block }), block)
+  const each = (selector: string, name: string) =>
+    page
+      .locator(selector)
+      .evaluateAll(
+        (els, name) => [
+          ...new Set(els.map((el) => (el as HTMLElement).style.getPropertyValue(name))),
+        ],
+        name
+      )
+
+  await expect(page.locator('html')).not.toHaveAttribute('data-nav-light')
+  await jump('[data-words]', 'start')
+  await expect.poll(() => each('[data-words] > span', 'opacity')).toEqual(['1'])
+  await jump('[data-windows]', 'start')
+  await expect.poll(() => each('[data-windows] > i', '--on')).toEqual(['1'])
+  await jump('dl:has([data-count])', 'center')
+  await expect(page.locator('[data-count]')).toHaveText(['20+', '10+', '30+'])
+  await jump('[data-deep]', 'start')
+  await expect(page.locator('html')).toHaveAttribute('data-nav-light')
+  await jump('[data-pile]', 'end')
+  await expect.poll(() => each('[data-flyer]', '--in')).toEqual(['1'])
+  for (const flyer of await page.locator('[data-flyer]').all()) await expect(flyer).toBeInViewport()
+})

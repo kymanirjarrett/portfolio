@@ -24,6 +24,17 @@ for (const route of routes) {
       )
       expect(overflow).toBe(0)
 
+      // Some pages clip what sticks out, so check that nothing readable is cut off.
+      const cut = await page.locator('main :is(h1, h2, h3, p, dt, dd, figure)').evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const { left, right, width } = el.getBoundingClientRect()
+            return width > 1 && (left < -1 || right > window.innerWidth + 1)
+          })
+          .map((el) => el.textContent || el.innerHTML)
+      )
+      expect(cut).toEqual([])
+
       await page.screenshot({
         path: `screenshots/${route.name}-${width}.png`,
         fullPage: true,
