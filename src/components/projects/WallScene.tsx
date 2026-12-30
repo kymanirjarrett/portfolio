@@ -20,8 +20,10 @@ import {
 export interface WallView {
   /** The place at the centre. A whole number once the wall is at rest. */
   target: number
-  /** True once a window has been opened and should fill the screen. */
+  /** True from the click on a window until its project is closed again. */
   opening: boolean
+  /** Where the front window is on the screen, in px. Set by the scene. */
+  box?: () => { x: number; y: number; width: number; height: number }
 }
 
 const STEP = Math.PI / 3
@@ -29,9 +31,7 @@ const WALL: WallSize = { radius: 4.6, arc: STEP * 0.9, height: 2.46, lift: 0.2, 
 const EYE = new THREE.Vector3(0, 1.62, -0.75)
 /** Two windows on either side of the front one cover everything in view. */
 const SLOTS = [-2, -1, 0, 1, 2]
-const ASPECT = 1440 / 820
 const SHIFT = 0.045 // nudges the view down, for more water
-const ZOOM_SECONDS = 1.05
 /** How far the wall swings in from when the page opens, in places. */
 const SWING = 0.7
 /** How briskly the wall glides to where it is sent. */
@@ -39,19 +39,17 @@ const GLIDE = 7
 /** The front window pops out this often, for this long, in seconds, to invite a click. */
 const POP_EVERY = 3.5
 const POP_FOR = 0.45
-
-const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
+/** How far the view turns towards the mouse, in radians. */
+const LOOK = 0.018
 
 interface SceneProps {
   images: string[]
-  /** Whether each project's window leads anywhere. */
-  opens: boolean[]
   view: MutableRefObject<WallView>
   /** Called with the project at the centre whenever it changes. */
   onFront: (project: number) => void
   /** Called with the place of a window that was clicked. */
   onPick: (place: number) => void
-  /** Called once the opened window fills the screen. */
+  /** Called once the opened window is at the front. */
   onArrive: () => void
 }
 
@@ -67,7 +65,6 @@ function createWall(images: string[], onLoad: () => void) {
   const above = new THREE.Scene()
   const below = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200)
-  const screen = new THREE.Vector4()
 
   const water = {
     time: { value: 0 },
@@ -92,9 +89,7 @@ function createWall(images: string[], onLoad: () => void) {
     const uniforms = {
       map: { value: maps[0] },
       angle: { value: 0 },
-      flat_: { value: 0 },
       pop: { value: 0 },
-      screen: { value: screen },
     }
     const mesh = (reflected: number) => {
       const m = new THREE.Mesh(
@@ -125,7 +120,6 @@ function createWall(images: string[], onLoad: () => void) {
     camera,
     maps,
     mirror,
-    screen,
     water,
     windows,
     resize(width: number, height: number, dpr: number) {
@@ -140,10 +134,6 @@ function createWall(images: string[], onLoad: () => void) {
       camera.fov = (Math.atan(Math.min(across / aspect, 1.15)) * 360) / Math.PI
       camera.aspect = aspect
       camera.setViewOffset(width, height, 0, height * SHIFT, width, height)
-      // The rectangle that covers the screen from one unit away.
-      const half = Math.tan((camera.fov * Math.PI) / 360)
-      const w = Math.max(2 * half * aspect, 2 * half * ASPECT)
-      screen.set(w, w / ASPECT, EYE.y - 2 * half * SHIFT, EYE.z - 1)
     },
     dispose() {
       for (const map of maps) map.dispose()
@@ -161,7 +151,6 @@ function createWall(images: string[], onLoad: () => void) {
 
 function Wall({
   images,
-  opens,
   view,
   onFront,
   onPick,
@@ -179,7 +168,10 @@ function Wall({
   const place = useRef(view.current.target - SWING)
   /** Places per second. */
   const speed = useRef(0)
-  const zoom = useRef(0)
+  /** Where the mouse is across and down the screen, from -1 to 1. */
+  const mouse = useRef({ x: 0, y: 0 })
+  /** Whether the opened window has been reported. */
+  const arrived = useRef(false)
   /** Seconds the wall has been at rest. */
   const rested = useRef(0)
   const front = useRef(-1)
@@ -234,9 +226,12 @@ function Wall({
         if (drag.moved) view.current.target = drag.from - across * 1.6
       }
       hover.current = view.current.opening || e.pointerType === 'touch' ? null : windowAt(e)
-      const over = hover.current
-      const dead = over === view.current.target && !opens[projectAt(over, opens.length)]
-      canvas.toggleAttribute('data-clickable', over !== null && !dead)
+      canvas.toggleAttribute('data-clickable', hover.current !== null)
+      if (e.pointerType !== 'touch')
+        mouse.current = {
+          x: (e.clientX / window.innerWidth) * 2 - 1,
+          y: (e.clientY / window.innerHeight) * 2 - 1,
+        }
     }
     function onUp(e: PointerEvent) {
       if (!drag) return
@@ -273,11 +268,27 @@ function Wall({
       canvas.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('wheel', onWheel)
     }
-  }, [gl, wall, view, onPick, opens])
+  }, [gl, wall, view, onPick])
+
+  useEffect(() => {
+    view.current.box = () => {
+      const { left, top, width, height } = gl.domElement.getBoundingClientRect()
+      const pop = 1 + 0.06 * wall.windows[2].uniforms.pop.value
+      const w = (WALL.radius * WALL.arc * WALL.grow * pop) / 2
+      const h = (WALL.height * WALL.grow) / 2
+      const corner = (x: number, y: number) => {
+        const at = new THREE.Vector3(x, WALL.lift + h + y * pop, -WALL.radius).project(wall.camera)
+        return { x: left + ((at.x + 1) / 2) * width, y: top + ((1 - at.y) / 2) * height }
+      }
+      const a = corner(-w, h)
+      const b = corner(w, -h)
+      return { ...a, width: b.x - a.x, height: b.y - a.y }
+    }
+  }, [gl, wall, view])
 
   // A priority above 0 hands the drawing over to this callback.
   useFrame((_, delta) => {
-    // Long frames count in full, so a slow machine still turns and zooms on time.
+    // Long frames count in full, so a slow machine still turns on time.
     const dt = Math.min(delta, 0.25)
     const { target, opening } = view.current
     // A spring that never overshoots: it eases in as well as out.
@@ -288,12 +299,17 @@ function Wall({
     speed.current = (speed.current - GLIDE * pull * dt) * left
     const centre = Math.round(place.current)
 
-    if (!opening) zoom.current = 0
-    else if (zoom.current < 1 && Math.abs(target - place.current) < 0.2) {
-      zoom.current = Math.min(1, zoom.current + dt / ZOOM_SECONDS)
-      if (zoom.current === 1) onArrive()
+    if (!opening) arrived.current = false
+    else if (!arrived.current && Math.abs(target - place.current) < 0.01) {
+      arrived.current = true
+      onArrive()
     }
-    const flat = ease(zoom.current)
+
+    // The view leans towards the mouse, slowly enough to feel heavy.
+    const { rotation } = wall.camera
+    const lean = 1 - Math.exp(-2.5 * dt)
+    rotation.y += (-LOOK * mouse.current.x - rotation.y) * lean
+    rotation.x += (-LOOK * 0.4 * mouse.current.y - rotation.x) * lean
 
     const resting = !opening && Math.abs(target - place.current) < 0.01
     rested.current = resting ? rested.current + dt : 0
@@ -304,15 +320,11 @@ function Wall({
     if (showing !== front.current) onFront((front.current = showing))
 
     for (const window of wall.windows) {
-      const { slot, uniforms, front: mesh, reflection } = window
+      const { slot, uniforms } = window
       const at = centre + slot
-      const opened = opening && slot === 0
       uniforms.map.value = wall.maps[projectAt(at, images.length)]
       uniforms.angle.value = (at - place.current) * STEP
-      uniforms.flat_.value = opened ? flat : 0
-      // A window at the front with nothing to open stays still.
-      const dead = slot === 0 && !opens[showing]
-      const out = !dead && (hover.current === at || (slot === 0 && invite))
+      const out = hover.current === at || (slot === 0 && invite)
       // A springy pop, in steps small enough to stay steady on a slow machine.
       const steps = Math.ceil(dt * 120)
       for (let i = 0; i < steps; i++) {
@@ -320,9 +332,6 @@ function Wall({
         window.popSpeed += (pull * dt) / steps
         uniforms.pop.value += (window.popSpeed * dt) / steps
       }
-      mesh.renderOrder = opened ? 2 : 1
-      mesh.material.depthTest = !opened
-      reflection.visible = !opened || flat < 0.02
     }
     wall.water.time.value += dt
 
@@ -337,12 +346,14 @@ function Wall({
 }
 
 interface WallSceneProps extends SceneProps {
+  /** Stops the drawing while a project covers the wall. */
+  paused: boolean
   /** Shows the wall, once `onLoad` has reported its pictures ready. */
   ready: boolean
   onLoad: () => void
 }
 
-export default function WallScene({ ready, ...props }: WallSceneProps) {
+export default function WallScene({ ready, paused, ...props }: WallSceneProps) {
   // Water shades every pixel, so slower machines draw fewer of them. Without a
   // graphics card that means a soft picture, which beats one that barely moves.
   const [maxDpr, setMaxDpr] = useState(1.75)
@@ -351,6 +362,7 @@ export default function WallScene({ ready, ...props }: WallSceneProps) {
       aria-hidden="true"
       flat
       linear
+      frameloop={paused ? 'never' : 'always'}
       dpr={[Math.min(1, maxDpr), maxDpr]}
       className={`touch-pan-y transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
     >

@@ -156,32 +156,60 @@ test('projects wall turns to a project when its name is clicked', async ({ page 
   await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
   await name('Subspot').click()
   await expect(name('Subspot')).toHaveAttribute('aria-current', 'true')
-  await expect(page.getByRole('link', { name: 'View the source' })).toHaveAttribute(
-    'href',
-    'https://github.com/kymanirjarrett/subspot'
-  )
-  // It has no case study, so its window opens the code in a new tab.
-  await page.waitForTimeout(1500)
-  const tab = page.waitForEvent('popup')
-  await page.mouse.click(720, 380)
-  expect((await tab).url()).toContain('github.com/kymanirjarrett/subspot')
 })
 
-test('clicking a project window opens its case study, and back returns to it', async ({ page }) => {
+test('a project opens over the wall, and closes back to its window', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/projects', { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Clausify' }).click()
+  const name = (label: string) => page.getByRole('button', { name: label, exact: true })
+  await name('Clausify').click()
   await expect(page.getByText('AI contract analysis')).toBeVisible()
   // Let the wall settle before aiming at the window.
   await page.waitForTimeout(1500)
   await page.mouse.click(720, 380)
-  await expect(page).toHaveURL(/\/projects\/clausify$/, { timeout: 15_000 })
+  const sheet = page.getByRole('dialog', { name: 'Clausify' })
+  await expect(sheet).toBeVisible({ timeout: 15_000 })
+  await expect(page).toHaveURL(/\/projects\/clausify$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clausify')
-  await page.goBack()
-  await expect(page.getByRole('button', { name: 'Clausify' })).toHaveAttribute(
-    'aria-current',
-    'true'
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(sheet.getByRole('link', { name: 'Source Code' })).toHaveAttribute(
+    'href',
+    'https://github.com/kymanirjarrett/clausify'
   )
+
+  // The wheel moves the pictures, and they never run out.
+  const column = sheet.locator('ul').last()
+  const place = () => column.evaluate((el) => getComputedStyle(el).transform)
+  await page.waitForTimeout(1500)
+  const before = await place()
+  await page.mouse.move(900, 400)
+  await page.mouse.wheel(0, 300)
+  await expect.poll(place).not.toBe(before)
+
+  // The arrows step to the next project without closing.
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waypoint')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/projects$/)
+  await expect(name('Waypoint')).toHaveAttribute('aria-current', 'true')
+
+  // Back and forward work too.
+  await page.goForward()
+  await expect(page.getByRole('dialog', { name: 'Waypoint' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('a project without links shows none', async ({ page }) => {
+  await page.goto('/projects/bearcat-buddies')
+  const sheet = page.getByRole('dialog', { name: 'Bearcat Buddies' })
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('link')).toHaveCount(0)
+  // Under reduced motion it closes to the list, at the project it came from.
+  await sheet.getByRole('button', { name: 'Close project' }).click()
+  await expect(page.getByRole('article')).toHaveCount(5)
+  await expect(page.locator('[data-opens="bearcat-buddies"]')).toBeFocused()
 })
 
 test('a page plays out before the next one arrives', async ({ page }) => {

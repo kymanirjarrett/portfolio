@@ -142,12 +142,10 @@ export interface WallSize {
 
 /**
  * The front window hangs flat and larger, and the rest curve with the wall. A
- * window swells as `pop` goes to 1, and flattens to fill the screen as `flat_`
- * does. The mesh reaches past the window's edges to leave room for its shadow.
+ * window swells as `pop` goes to 1. The mesh reaches past the window's edges to leave room for its shadow.
  */
 export const windowVertex = ({ radius, arc, height, lift, grow }: WallSize) => `
-uniform float angle, flat_, pop;
-uniform vec4 screen; // width, height, centre y, z
+uniform float angle, pop;
 varying vec2 at;
 varying float light;
 void main() {
@@ -159,31 +157,32 @@ void main() {
   vec2 straight = vec2(sin(angle), -cos(angle)) + across * vec2(cos(angle), sin(angle));
   vec2 on = mix(straight, curved, bend) * ${radius.toFixed(3)};
   vec3 hung = vec3(on.x, ${lift.toFixed(3)} + (.5 * grown + (at.y - .5) * size) * ${height.toFixed(3)}, on.y);
-  vec3 facing = vec3((at.x - .5) * screen.x, screen.z + (at.y - .5) * screen.y, screen.w);
-  light = mix(1. - .1 * smoothstep(.45, 1.3, abs(a)), 1., flat_);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(hung, facing, flat_), 1);
+  light = 1. - .1 * smoothstep(.45, 1.3, abs(a));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(hung, 1);
 }`
 
 export const windowFragment = ({ radius, arc, height }: WallSize) => `
 uniform sampler2D map;
-uniform float flat_, pop, reflected;
+uniform float angle, pop, reflected;
 varying vec2 at;
 varying float light;
 void main() {
   // A rounded rectangle with a white frame.
   vec2 box = vec2(${(radius * arc).toFixed(3)}, ${height.toFixed(3)});
-  float r = .07 * (1. - flat_);
+  float r = .07;
   vec2 q = abs(at - .5) * box - box * .5 + r;
   float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
   float aa = fwidth(d), alpha = 1. - smoothstep(-aa, aa, d);
   // Popping out casts a shadow below.
   vec2 s = abs(at - .5 + vec2(0, .035)) * box - box * .5 + .12;
   float under = length(max(s, 0.)) + min(max(s.x, s.y), 0.) - .12;
-  float shadow = smoothstep(.24, -.1, under) * clamp(pop, 0., 1.) * .4 * (1. - flat_);
+  float shadow = smoothstep(.24, -.1, under) * clamp(pop, 0., 1.) * .4;
   float seen = max(alpha, shadow);
   if (seen < .01) discard;
-  vec3 c = texture2D(map, clamp(at, 0., 1.)).rgb * light;
-  c = mix(c, vec3(1), smoothstep(-.035 - aa, -.03, d) * (1. - flat_) * .9);
+  // The picture drifts inside its frame as the window passes by.
+  vec2 drift = vec2(clamp(angle / ${(Math.PI / 3).toFixed(4)}, -1., 1.) * .035, 0);
+  vec3 c = texture2D(map, clamp((at - .5) * .93 + .5 + drift, 0., 1.)).rgb * light;
+  c = mix(c, vec3(1), smoothstep(-.035 - aa, -.03, d) * .9);
   c = mix(vec3(.03, .17, .24), c, alpha / seen);
   gl_FragColor = vec4(c, seen * mix(1., smoothstep(1.05, 0., at.y) * .95, reflected));
 }`

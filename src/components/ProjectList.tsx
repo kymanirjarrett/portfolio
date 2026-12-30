@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'motion/react'
-import type { Project } from '@/data/projects'
+import { projectPath, type Project } from '@/data/projects'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import StackTags from './StackTags'
 import StatusMarker from './StatusMarker'
@@ -11,12 +11,10 @@ const actionClass =
 
 function ProjectActions({ project }: { project: Project }) {
   const links = [
-    project.caseStudy && { label: 'Read the case study', href: project.caseStudy, internal: true },
-    project.liveUrl && { label: 'Visit the live site', href: project.liveUrl, internal: false },
-    project.repoUrl && { label: 'View the source', href: project.repoUrl, internal: false },
+    { label: 'See the pictures', href: projectPath(project), internal: true },
+    project.liveUrl && { label: 'Website', href: project.liveUrl, internal: false },
+    project.repoUrl && { label: 'Source Code', href: project.repoUrl, internal: false },
   ].filter((l): l is { label: string; href: string; internal: boolean } => Boolean(l))
-
-  if (links.length === 0) return null
 
   return (
     <ul
@@ -26,7 +24,7 @@ function ProjectActions({ project }: { project: Project }) {
       {links.map(({ label, href, internal }) => (
         <li key={label}>
           {internal ? (
-            <Link to={href} className={actionClass}>
+            <Link to={href} data-opens={project.id} className={actionClass}>
               {label}
             </Link>
           ) : (
@@ -80,9 +78,7 @@ function ProjectRow({ project, from, headingLevel: Heading }: ProjectRowProps) {
 
       <div className="col-span-12 lg:col-span-5">
         <p className="max-w-measure">{project.description}</p>
-        {project.context && (
-          <p className="mt-4 max-w-measure text-small text-muted">{project.context}</p>
-        )}
+        <p className="mt-4 max-w-measure">{project.how}</p>
         <StackTags items={project.stack} label={`${project.title} stack`} className="mt-6" />
       </div>
 

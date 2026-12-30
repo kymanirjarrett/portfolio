@@ -9,24 +9,27 @@ import PageTransition from './components/PageTransition'
 import WaterCursor from './components/WaterCursor'
 import { CommandMenuProvider } from './contexts/CommandMenuContext'
 import { notFound, pages } from './data/pages'
+import { projectPath, projects } from './data/projects'
 
-const load = {
-  '/projects/vigil': () => import('./pages/VigilCaseStudy'),
-  '/projects/clausify': () => import('./pages/ClausifyCaseStudy'),
+type Load = () => Promise<{ default: ComponentType }>
+
+const loadProjects: Load = () => import('./pages/ProjectsPage')
+const load: Record<string, Load> = {
   '/experience': () => import('./pages/ExperiencePage'),
   '/leadership': () => import('./pages/LeadershipPage'),
-  '/projects': () => import('./pages/ProjectsPage'),
+  '/projects': loadProjects,
+  // The same page with a project open, so going between them keeps the scene running.
+  ...Object.fromEntries(projects.map((p) => [projectPath(p), loadProjects])),
 }
-type LazyPath = keyof typeof load
-const lazyPages = Object.entries(load).map(([path, get]) => ({ path, Page: lazy(get) }))
+const lazyPages = new Map([...new Set(Object.values(load))].map((get) => [get, lazy(get)]))
 
 /** The page the visit starts on, loaded up front so it renders without a loading state. */
-const first: { path?: string; Page?: ComponentType } = {}
+const first: { get?: Load; Page?: ComponentType } = {}
 
 // eslint-disable-next-line react-refresh/only-export-components
 export async function loadPage(path: string) {
-  const page = await load[path as LazyPath]?.()
-  if (page) Object.assign(first, { path, Page: page.default })
+  const get = load[path]
+  if (get) Object.assign(first, { get, Page: (await get()).default })
 }
 
 function PageLoader() {
@@ -64,22 +67,25 @@ function Pages() {
 
   // Fetch the next page while the current one plays out.
   useEffect(() => {
-    load[pathname as LazyPath]?.().catch(() => {})
+    load[pathname]?.().catch(() => {})
   }, [pathname])
 
   useEffect(() => {
     document.title = (pages.find((p) => p.path === pathname) ?? notFound).title
   }, [pathname])
 
+  // Opening a project is not a page change.
+  const page = load[pathname] === loadProjects ? '/projects' : pathname
+
   return (
     <>
       <AnimatePresence mode="wait" initial={false}>
-        <PageTransition key={pathname}>
+        <PageTransition key={page}>
           <Suspense fallback={<PageLoader />}>
             <Routes location={location}>
               <Route path="/" element={<Home />} />
-              {lazyPages.map(({ path, Page }) => {
-                const Ready = path === first.path ? first.Page! : Page
+              {Object.entries(load).map(([path, get]) => {
+                const Ready = get === first.get ? first.Page! : lazyPages.get(get)!
                 return <Route key={path} path={path} element={<Ready />} />
               })}
               <Route path="*" element={<NotFoundPage />} />

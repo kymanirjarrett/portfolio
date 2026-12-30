@@ -7,54 +7,48 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent,
+  type MutableRefObject,
 } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useIsPresent } from 'motion/react'
-import type { Project } from '@/data/projects'
+import { projectPath, type Project } from '@/data/projects'
 import { cn } from '@/lib/utils'
 import { nearestPlace, projectAt } from '@/lib/wall'
+import type { Box } from './ProjectSheet'
 import type { WallView } from './WallScene'
 
 const WallScene = lazy(() => import('./WallScene'))
 
-/** Coming back from a case study returns to its window. */
+/** Coming back to the page returns to the last window. */
 let lastFront = 0
+/** Long enough for a project to cover the wall, or for the wall to turn to the next one. */
+const COVERED_MS = 1500
 
-// The windows are drawn, not real links, so keyboards and screen readers use this one.
-const linkClass =
-  'pointer-events-auto sr-only font-semibold underline underline-offset-4 focus:not-sr-only focus-visible:outline-white'
-
-/** The best place to read more: the case study, then the live site, then the code. */
-function MoreLink({ project, onOpen }: { project: Project; onOpen: (e: MouseEvent) => void }) {
-  if (project.caseStudy)
-    return (
-      <Link to={project.caseStudy} onClick={onOpen} className={linkClass}>
-        Read the case study
-      </Link>
-    )
-  const href = project.liveUrl ?? project.repoUrl
-  if (!href) return null
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-      {project.liveUrl ? 'Visit the live site' : 'View the source'}
-    </a>
-  )
+interface ProjectWallProps {
+  projects: Project[]
+  /** The project that covers the wall, if any. */
+  open: Project | null
+  /** Set to where the clicked window was, for the project to grow from. */
+  from: MutableRefObject<Box | null>
+  /** Set to a function that finds the front window, for the project to shrink to. */
+  measure: MutableRefObject<() => Box | null>
 }
 
 /**
  * Projects as windows on a round wall over the sea. A click on a name turns the
  * wall to that project, and the arrow keys step through them. A
- * click on a window flies into it and on to its case
- * study. Without one, the front window opens the live site or the code instead.
+ * click on a window opens its project in a sheet (see ProjectSheet).
  */
-export default function ProjectWall({ projects }: { projects: Project[] }) {
-  const view = useRef<WallView>({ target: lastFront, opening: false })
-  const [images] = useState(() => projects.map((p) => p.preview))
-  const [opens] = useState(() =>
-    projects.map((p) => Boolean(p.caseStudy ?? p.liveUrl ?? p.repoUrl))
-  )
+export default function ProjectWall({ projects, open, from, measure }: ProjectWallProps) {
+  const view = useRef<WallView>({
+    target: open ? projects.indexOf(open) : lastFront,
+    opening: false,
+  })
+  const [images] = useState(() => projects.map((p) => p.shots[0].src))
+  const openRef = useRef(open)
+  const wall = useRef<HTMLDivElement>(null)
   const [front, setFront] = useState(lastFront)
-  const [opening, setOpening] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [ready, setReady] = useState(false)
   const navigate = useNavigate()
   const present = useIsPresent()
@@ -75,33 +69,44 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
   const onPick = useCallback(
     (place: number) => {
       if (view.current.opening) return
-      const wasFront = view.current.target === place
       view.current.target = place
-      const { caseStudy, liveUrl, repoUrl } = projects[projectAt(place, projects.length)]
-      if (!caseStudy) {
-        const href = liveUrl ?? repoUrl
-        if (wasFront && href) window.open(href, '_blank', 'noopener')
-        return
-      }
       view.current.opening = true
-      setOpening(true)
     },
-    [projects]
+    [view]
   )
   const onArrive = useCallback(() => {
-    const { caseStudy } = projects[projectAt(view.current.target, projects.length)]
-    navigate(caseStudy!)
-  }, [navigate, projects])
+    // Already open when the visit started on a project.
+    if (openRef.current) return
+    from.current = view.current.box?.() ?? null
+    const picked = projects[projectAt(view.current.target, projects.length)]
+    navigate(projectPath(picked), { state: { fromWall: true } })
+  }, [navigate, projects, from])
 
-  // Going straight back revives this page with a window still open.
+  // The wall follows the open project, so closing it lands on the right window.
   useEffect(() => {
-    if (!present) return
-    view.current.opening = false
-    setOpening(false)
-  }, [present])
+    openRef.current = open
+    wall.current!.inert = Boolean(open)
+    view.current.opening = Boolean(open)
+    if (!open) return
+    const place = nearestPlace(view.current.target, projects.indexOf(open), projects.length)
+    view.current.target = place
+  }, [open, projects])
+
+  // The water rests once a project has covered it, and wakes to turn to the next one.
+  useEffect(() => {
+    setPaused(false)
+    if (!open || !ready) return
+    const timer = setTimeout(() => setPaused(true), COVERED_MS)
+    return () => clearTimeout(timer)
+  }, [open, ready])
+
+  // Where the project shrinks back to when it closes.
+  useEffect(() => {
+    measure.current = () => view.current.box?.() ?? null
+  }, [measure])
 
   useEffect(() => {
-    if (!present) return
+    if (!present || open) return
     function onKey(e: KeyboardEvent) {
       const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]
       if (!step || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -112,7 +117,7 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [present])
+  }, [present, open])
 
   function openFront(e: MouseEvent) {
     // Leave "open in a new tab" to the browser.
@@ -121,20 +126,19 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
     onPick(nearestPlace(view.current.target, front, projects.length))
   }
 
-  const overlay = cn('transition-opacity duration-300', opening && 'opacity-0')
   return (
-    <main
-      id="main-content"
+    <div
       data-testid="project-wall"
+      ref={wall}
       className="relative h-[100svh] overflow-hidden bg-canvas"
     >
       <div className="absolute inset-0">
         <Suspense fallback={null}>
           <WallScene
             images={images}
-            opens={opens}
             view={view}
             ready={ready}
+            paused={paused}
             onLoad={onLoad}
             onFront={onFront}
             onPick={onPick}
@@ -146,14 +150,16 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
       {/* Sea haze behind the page links, so they stay readable over a window. */}
       <div
         aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute left-0 top-0 hidden h-72 w-96 bg-[radial-gradient(farthest-side_at_0_0,theme(colors.canvas)_60%,transparent)] lg:block',
-          overlay
-        )}
+        className="pointer-events-none absolute left-0 top-0 hidden h-72 w-96 bg-[radial-gradient(farthest-side_at_0_0,theme(colors.canvas)_60%,transparent)] lg:block"
       />
 
-      <h1 className="sr-only">Things I've built</h1>
-      <div className={cn('pointer-events-none absolute right-gutter top-24 lg:top-7', overlay)}>
+      {!open && <h1 className="sr-only">Things I've built</h1>}
+      <div
+        className={cn(
+          'pointer-events-none absolute right-gutter top-24 transition-opacity duration-300 lg:top-7',
+          open && 'opacity-0'
+        )}
+      >
         <p className="enter-up max-w-[17rem] text-right font-display text-body leading-snug [--delay:400ms]">
           I learn by building.
           <span className="mt-1 block text-muted">
@@ -165,7 +171,6 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
       <div
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#03425F]/80 to-transparent px-4 pb-4 pt-20 text-center font-display text-white lg:pb-6',
-          overlay,
           ready ? 'enter-fade' : 'invisible'
         )}
       >
@@ -201,9 +206,17 @@ export default function ProjectWall({ projects }: { projects: Project[] }) {
           )}
         >
           <p>{project.kind}</p>
-          <MoreLink project={project} onOpen={openFront} />
+          {/* The windows are drawn, not real links, so keyboards and screen readers use this one. */}
+          <Link
+            to={projectPath(project)}
+            onClick={openFront}
+            data-opens={project.id}
+            className="pointer-events-auto sr-only font-semibold underline underline-offset-4 focus:not-sr-only focus-visible:outline-white"
+          >
+            Open {project.shortTitle ?? project.title}
+          </Link>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

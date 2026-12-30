@@ -1,5 +1,5 @@
 import { notFound, pages, SITE_URL, type Page } from '@/data/pages'
-import { projects } from '@/data/projects'
+import { projectPath, projects } from '@/data/projects'
 import { EMAIL, GITHUB_URL, LINKEDIN_URL } from '@/lib/contact'
 
 // Used only while prerendering, so none of this reaches the browser bundle.
@@ -48,17 +48,17 @@ function breadcrumbs(page: Page) {
 
 function structuredData(page: Page) {
   if (page.path === '/') return [{ '@type': 'ProfilePage', url: SITE_URL, mainEntity: person }]
-  const project = projects.find((p) => p.caseStudy === page.path)
+  const project = projects.find((p) => projectPath(p) === page.path)
   return [
     breadcrumbs(page),
     ...(project
       ? [
           {
-            '@type': 'SoftwareSourceCode',
+            '@type': project.repoUrl ? 'SoftwareSourceCode' : 'CreativeWork',
             name: project.title,
             description: project.description,
             url: urlOf(page.path),
-            codeRepository: project.repoUrl,
+            ...(project.repoUrl && { codeRepository: project.repoUrl }),
             keywords: project.stack,
             author: { '@type': 'Person', '@id': PERSON_ID, name: person.name, url: SITE_URL },
           },

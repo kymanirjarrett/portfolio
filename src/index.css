@@ -127,10 +127,6 @@
   .enter-ripple {
     animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
   }
-  /* Case studies: the title is uncovered left to right, like a highlighter. */
-  .enter-wipe {
-    animation: enter-wipe 900ms cubic-bezier(0.65, 0, 0.2, 1) var(--delay, 0ms) backwards;
-  }
 
   .heading-display {
     @apply font-display font-bold;
@@ -199,13 +195,5 @@
   }
   to {
     clip-path: circle(150vmax at 22% 30vh);
-  }
-}
-@keyframes enter-wipe {
-  from {
-    clip-path: inset(-10% 100% -20% 0);
-  }
-  to {
-    clip-path: inset(-10% -5% -20% 0);
   }
 }
