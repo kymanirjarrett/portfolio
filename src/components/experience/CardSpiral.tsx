@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { CARD_H, CARD_W, EDGE, FLAT_AT, LOGO, PADDING, STAMP } from './cardSize'
 import FoundCard from './FoundCard'
 import Postcard, { type ExperienceStop } from './Postcard'
+import { sceneDrawn } from '@/lib/firstLoad'
 import type { CardFace, SpiralView } from './SpiralScene'
 
 const SpiralScene = lazy(() => import('./SpiralScene'))
@@ -75,7 +76,10 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
   const [active, setActive] = useState(0)
   const [line, setLine] = useState(() => anotherLine(0))
   const [entered, setEntered] = useState(false)
-  const onEnter = useCallback(() => setEntered(true), [])
+  const onEnter = useCallback(() => {
+    setEntered(true)
+    sceneDrawn()
+  }, [])
   const lenis = useLenis()
 
   useLayoutEffect(() => {
