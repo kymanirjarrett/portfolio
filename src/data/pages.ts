@@ -5,7 +5,7 @@ export interface Page {
   description: string
 }
 
-export const SITE_URL = 'https://kymanij.vercel.app'
+export const SITE_URL = 'https://kymanijarrett.dev'
 
 export const pages: Page[] = [
   {

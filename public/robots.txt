@@ -13,4 +13,4 @@ User-agent: PerplexityBot
 User-agent: Perplexity-User
 Allow: /
 
-Sitemap: https://kymanij.vercel.app/sitemap.xml
+Sitemap: https://kymanijarrett.dev/sitemap.xml
