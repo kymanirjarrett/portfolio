@@ -119,17 +119,15 @@
     background: radial-gradient(58% 62% at 50% 54%, #b5dfeb, #d3ebee 45%, transparent);
   }
   /* Leadership: a pool against the middle of each side, and one in the bottom left corner at the end. */
-  .sea-both-sides,
-  .sea-corner {
-    --pool: #a9daec, #cfe9ec 40%, transparent;
-  }
   .sea-both-sides {
+    --pool: #a9daec, #cfe9ec 40%, transparent;
     background:
       radial-gradient(34% 48svh at 100% 50svh, var(--pool)),
       radial-gradient(28% 48svh at 0 58svh, var(--pool));
   }
   .sea-corner {
-    background: radial-gradient(46% 62% at 0 88%, var(--pool));
+    /* Lighter than the other pools: the credits sit on it, and their links need 4.5:1. */
+    background: radial-gradient(46% 62% at 0 88%, #b9e2ef, #d8edf0 40%, transparent);
   }
   /* Projects: sand above, and the sea from the middle down. The homepage turned over. */
   .sea-below {

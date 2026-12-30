@@ -408,7 +408,7 @@ export default function LeadershipPage() {
           </div>
         </section>
 
-        <footer className="px-gutter pb-12 pt-4 text-small text-muted lg:pl-[14.5rem]">
+        <footer className="px-gutter pb-12 pt-4 text-small lg:pl-[14.5rem]">
           <p className="max-w-measure">
             Photos and flyers from{' '}
             {CREDITS.map(({ name, href }, i) => (
