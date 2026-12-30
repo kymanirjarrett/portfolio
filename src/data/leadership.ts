@@ -4,9 +4,6 @@ export interface LeadershipItem {
   highlights: string[]
 }
 
-/** The home page shows the first four; /leadership shows all. */
-export const HOME_LEADERSHIP_COUNT = 4
-
 export const leadership: LeadershipItem[] = [
   {
     role: 'Resident Assistant',

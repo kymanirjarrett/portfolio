@@ -196,11 +196,6 @@
     @apply font-display font-bold;
   }
 
-  .heading-hero {
-    @apply font-display text-hero;
-    font-weight: 700;
-  }
-
   .heading-card {
     @apply font-display text-h3;
     font-weight: 650;
@@ -209,10 +204,6 @@
   .stack-tag {
     @apply rounded-tag px-2 py-0.5 text-small text-ink/80;
     background-color: rgb(31 42 36 / 0.06);
-  }
-
-  .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-display font-semibold text-canvas transition-[transform,background-color] duration-200 ease-out-expo hover:bg-[#0b5a42] active:scale-[0.97];
   }
 
   /* A pill that swells and fills with water (PourLink). The first `i` is the pill, the

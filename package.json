@@ -29,7 +29,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.2.0",
-    "simple-icons": "^16.23.0",
     "three": "^0.171.0"
   },
   "devDependencies": {
