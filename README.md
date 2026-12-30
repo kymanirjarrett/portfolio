@@ -29,5 +29,5 @@ scripts/        turns each page into HTML at build time
 - `/` landing page
 - `/experience` education and internships
 - `/projects` everything I've built
-- `/projects/<name>` a breakdown modal of each project I've built
+- `/projects/<name>` a breakdown modal of each project
 - `/leadership` what I do outside of code
