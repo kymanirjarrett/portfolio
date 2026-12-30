@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drift, landed } from '@/lib/parallax'
+import { drift, landed, lit } from '@/lib/parallax'
 
 describe('parallax', () => {
   it('never slides a photo past the spare 11% of its frame', () => {
@@ -15,5 +15,13 @@ describe('parallax', () => {
     expect(at(1)).toEqual([1, 1, 1, 1, 1])
     const half = at(0.5)
     expect(half).toEqual([...half].sort((a, b) => b - a))
+  })
+
+  it('lights every window by the end, and none before the start', () => {
+    const count = (p: number) =>
+      Array.from({ length: 30 }, (_, i) => lit(p, i, 30)).filter(Boolean).length
+    expect(count(-1)).toBe(0)
+    expect(count(0.5)).toBe(15)
+    expect(count(2)).toBe(30)
   })
 })

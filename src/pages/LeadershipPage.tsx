@@ -15,8 +15,10 @@ const HEADING = 'font-display font-bold tracking-[-0.03em]'
 const LARGE = 'text-[clamp(2.4rem,1.2rem+4.6vw,6.2rem)] leading-[0.98]'
 const COLUMNS = 'grid grid-cols-12 items-start gap-[var(--grid-gap)]'
 
+const RESIDENTS = 30
+
 const STATEMENT =
-  'I help grades in the classroom, get students into rooms where people are hiring, and people into places that feel like home.'
+  "I improve students' grades in the classroom, get undergrads into rooms where companies are hiring, and people into places that feel like home."
 
 /** The numbers count up when they come on screen (useParallax). */
 const NUMBERS = [
@@ -28,9 +30,12 @@ const NUMBERS = [
 const BIG_EVENTS = [
   [
     'Back to School Cookout',
-    'The first chance of the year to meet everyone, over a plate of food.',
+    'The first chance of the year to meet everyone, enjoy some good food and have a great time.',
   ],
-  ['Akwaaba', 'Our welcome for new Black students. Up to 300 people come.'],
+  [
+    'Akwaaba',
+    'Twi for “welcome”. The Akwaaba celebration welcomes over 300 students to campus each year.',
+  ],
   ['Kuamka', 'Our Black History Month celebration, with a leadership competition and a ball.'],
   [
     'The RoundTable',
@@ -114,7 +119,7 @@ export default function LeadershipPage() {
     >
       <section
         data-opening
-        className={cn(SECTION, 'min-h-[215svh] pt-32 md:min-h-[220svh] lg:pt-40')}
+        className={cn(SECTION, 'min-h-[190svh] pt-32 md:min-h-[178svh] lg:pt-40')}
       >
         <div
           aria-hidden="true"
@@ -151,20 +156,20 @@ export default function LeadershipPage() {
         <Photo
           src="ra-staff"
           alt="Kymani Jarrett and two other resident assistants in red polos, all pointing at each other"
-          className="absolute left-[5vw] top-[88svh] z-[3] aspect-[3/4] w-[38vw] md:left-[max(16rem,20vw)] md:top-[96svh] md:w-[20vw]"
+          className="absolute left-[5vw] top-[88svh] z-[3] aspect-[3/4] w-[38vw] md:left-[max(16rem,20vw)] md:top-[80svh] md:w-[18vw]"
           speed={-0.16}
           lean={22}
         />
         <Photo
           src="akwaaba"
           alt="Hundreds of students packed into the hall at Akwaaba"
-          className="absolute right-[4vw] top-[172svh] z-[3] aspect-video w-[86vw] md:right-[6vw] md:top-[182svh] md:w-[40vw]"
+          className="absolute right-[4vw] top-[158svh] z-[3] aspect-video w-[86vw] md:left-gutter md:top-[138svh] md:w-[46vw] lg:left-[14.5rem] lg:w-[31vw] xl:w-[38vw]"
           speed={-0.12}
           lean={30}
         />
         <p
           data-words
-          className="relative z-[3] mt-[96svh] font-display text-[clamp(1.5rem,1rem+2.1vw,3.1rem)] font-semibold leading-[1.14] tracking-[-0.02em] md:ml-auto md:mt-[82svh] md:w-[44vw] md:max-w-[25ch]"
+          className="relative z-[3] mt-[96svh] font-display text-[clamp(1.5rem,1rem+2.1vw,3.1rem)] font-semibold leading-[1.14] tracking-[-0.02em] md:ml-auto md:mt-[92svh] md:w-[38vw]"
         >
           {STATEMENT.split(' ').map((word, i) => (
             <span key={i}>{word} </span>
@@ -215,10 +220,21 @@ export default function LeadershipPage() {
             <h2 className={cn(HEADING, LARGE)}>
               <Lines lines={['Getting', 'residents to know', 'each other']} />
             </h2>
+            <div
+              data-windows
+              role="img"
+              aria-label={`${RESIDENTS} lit windows, one for each resident`}
+              className="mt-10 grid w-[86%] max-w-md grid-cols-10 gap-[clamp(5px,0.7vw,11px)]"
+            >
+              {Array.from({ length: RESIDENTS }, (_, i) => (
+                <i key={i} className="lit-window" />
+              ))}
+            </div>
+            <p className="mt-3 text-small">One light for each of my {RESIDENTS} residents.</p>
             <p className="mt-6 max-w-[44ch] md:max-w-[min(44ch,86%)]">
               I plan several events a semester, built around the involvement, wellness and academics
               of my residents. College students need a consistent resource, and I give that to every
-              student in my community.
+              individual in my community.
             </p>
           </div>
           <div className="relative col-span-12 max-md:mt-8 md:col-span-6 md:mt-[4vw]">
@@ -252,17 +268,17 @@ export default function LeadershipPage() {
               events, funding, and recruiting pipelines open only to them.
             </p>
             <p className="mt-4 max-w-[44ch]">
-              Every semester we run two or more technical workshops with recruiters and engineers
-              from those companies: resume reviews, mock interviews, and engineering deep dives.
-              Afterward I send each partner a report on what the event did, so they stay with us all
-              year.
+              Every semester we run technical workshops with recruiters, bi-weekly LeetCode
+              sessions, mock interviews, and engineering deep dives. After each event I send our
+              partners a report on what it did, so they stay with us all year.
             </p>
           </div>
           <Photo
             src="colorstack-jpmorgan"
             alt="ColorStack members and JPMorganChase recruiters together on the steps of a campus hall"
-            className="relative col-span-12 aspect-[1.6] md:col-span-7"
+            className="relative col-span-12 aspect-[1.44] md:col-span-7"
             speed={-0.04}
+            whole
           />
           <Photo
             src="colorstack-steps"
@@ -302,17 +318,17 @@ export default function LeadershipPage() {
       >
         <Org name="United Black Student Association" role="Programming Chair" />
         <h2
-          aria-label="Rooms of 100, up to 300, and a seat at the table"
+          aria-label="Rooms of 100, over 300, and a seat at the table"
           className="mb-[clamp(3rem,6vw,6rem)] mt-[clamp(1rem,3vw,3rem)] font-display text-[10.6vw] font-bold leading-none tracking-[-0.045em] md:text-[clamp(2.15rem,8.1vw,9.6rem)]"
         >
           <Row from={-0.1} text="Rooms" photo="ubsa-stairs" after="of 100," />
-          <Row from={0.1} photo="ubsa-market" after="up to 300," />
+          <Row from={0.1} photo="ubsa-market" after="over 300," />
           <Row from={-0.06} text="and a seat" photo="ubsa-theater" />
           <Row from={0.05} text="at the table" />
         </h2>
         <p className="max-w-[34ch] font-display text-[clamp(1.4rem,1rem+1.4vw,2.4rem)] font-semibold leading-[1.2] tracking-[-0.02em]">
-          A university feels like home when there is always something to show up to. I plan the
-          events that give students that, all year round.
+          University feels like home when there is always something to show up to. I plan the events
+          that give students a familiar community, all year round.
         </p>
         <div className={cn(COLUMNS, 'mt-[clamp(4rem,8vw,8rem)] gap-y-10')}>
           <Photo
@@ -323,7 +339,7 @@ export default function LeadershipPage() {
             whole
           />
           <div className="col-span-12 md:col-span-5 md:pl-[2vw]">
-            <h3 className="heading-card">The big ones, every year</h3>
+            <h3 className="heading-card">Our Biggest Events</h3>
             <dl className="mt-6 grid gap-5">
               {BIG_EVENTS.map(([name, what]) => (
                 <div key={name}>
@@ -357,48 +373,56 @@ export default function LeadershipPage() {
         <Wave fill={SAND} />
       </section>
 
-      <section data-pile className="relative motion-safe:h-[440svh]">
-        <div className="sticky top-0 flex h-svh flex-col overflow-clip px-gutter pt-20 md:justify-center md:pt-0 lg:pl-[14.5rem]">
-          <div aria-hidden="true" className="sea-left absolute inset-0 -z-10" />
-          <Org name="Caribbean Coalition" role="Secretary" />
-          <h2 className={cn(HEADING, 'text-[clamp(3rem,0.6rem+6.4vw,9rem)] leading-[0.88]')}>
-            <Lines lines={['Home,', 'from', 'far away']} />
-          </h2>
-          <p className="mt-6 max-w-[44ch] md:max-w-[min(44ch,40vw)] lg:max-w-[min(44ch,28vw)]">
-            I coordinated events to keep the Caribbean roots thriving, and set the agendas before
-            every meeting. That way our time went to the culture and the people.
-          </p>
-          {FLYERS.map(({ src, alt, x, y, turn }, i) => (
-            <img
-              key={src}
-              data-flyer
-              src={`/leadership/${src}.webp`}
-              alt={alt}
-              loading="lazy"
-              decoding="async"
-              className="flyer"
-              style={
-                { '--x': x, '--y': y, '--turn': turn, '--spin': i % 2 ? 26 : -26 } as CSSProperties
-              }
-            />
-          ))}
-        </div>
-      </section>
+      {/* Pinned behind both the pile and the credits, so the water never shows an edge. */}
+      <div className="relative">
+        <div aria-hidden="true" className="sea-corner sticky top-0 -z-10 -mb-[100svh] h-svh" />
+        <section data-pile className="relative motion-safe:h-[415svh]">
+          <div className="sticky top-0 flex h-svh flex-col overflow-clip px-gutter pt-20 md:justify-center md:pt-0 lg:pl-[14.5rem]">
+            <Org name="Caribbean Coalition" role="Secretary" />
+            <h2 className={cn(HEADING, 'text-[clamp(3rem,0.6rem+6.4vw,9rem)] leading-[0.88]')}>
+              <Lines lines={['Home,', 'from', 'far away']} />
+            </h2>
+            <p className="mt-6 max-w-[44ch] md:max-w-[min(44ch,40vw)] lg:max-w-[min(44ch,28vw)]">
+              I coordinated events to keep the Caribbean roots thriving, and set the agendas before
+              every meeting. That way our time went to the culture and the people.
+            </p>
+            {FLYERS.map(({ src, alt, x, y, turn }, i) => (
+              <img
+                key={src}
+                data-flyer
+                src={`/leadership/${src}.webp`}
+                alt={alt}
+                loading="lazy"
+                decoding="async"
+                className="flyer"
+                style={
+                  {
+                    '--x': x,
+                    '--y': y,
+                    '--turn': turn,
+                    '--spin': i % 2 ? 26 : -26,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+        </section>
 
-      <footer className="flex min-h-[45svh] items-end px-gutter py-12 text-small text-muted lg:pl-[14.5rem]">
-        <p className="max-w-measure">
-          Photos and flyers from{' '}
-          {CREDITS.map(({ name, href }, i) => (
-            <span key={name}>
-              <a href={href} target="_blank" rel="noopener noreferrer" className="link-inline">
-                {name}
-              </a>
-              {i < CREDITS.length - 2 ? ', ' : i === CREDITS.length - 2 ? ', and ' : ''}
-            </span>
-          ))}
-          .
-        </p>
-      </footer>
+        <footer className="px-gutter pb-12 pt-4 text-small text-muted lg:pl-[14.5rem]">
+          <p className="max-w-measure">
+            Photos and flyers from{' '}
+            {CREDITS.map(({ name, href }, i) => (
+              <span key={name}>
+                <a href={href} target="_blank" rel="noopener noreferrer" className="link-inline">
+                  {name}
+                </a>
+                {i < CREDITS.length - 2 ? ', ' : i === CREDITS.length - 2 ? ', and ' : ''}
+              </span>
+            ))}
+            .
+          </p>
+        </footer>
+      </div>
     </main>
   )
 }

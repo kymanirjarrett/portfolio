@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, type RefObject } from 'react'
 import { useLenis } from 'lenis/react'
 import { animate } from 'motion/react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
-import { clamp01, drift, landed } from '@/lib/parallax'
+import { clamp01, drift, landed, lit } from '@/lib/parallax'
 
 /** Called with the box's distance from the top of the screen, and from its middle to the screen's. */
 type Draw = (top: number, fromCenter: number, height: number, screen: number) => void
@@ -23,7 +23,7 @@ const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLa
  * - data-speed: drifts by this share of the scroll. data-lean: px it leans from the pointer
  * - data-frame: the photo inside slides against its frame
  * - data-row: a line of giant words slides in, and its pill opens. data-wave: two waves cross
- * - data-words, data-pile: words and flyers arrive one by one
+ * - data-words, data-windows, data-pile: words, windows, and flyers arrive one by one
  * - data-rise: lines climb out from behind their own edge, once. data-count: a number counts up, once
  */
 export function useParallax(ref: RefObject<HTMLElement>) {
@@ -136,11 +136,18 @@ export function useParallax(ref: RefObject<HTMLElement>) {
         )
       })
     }
+    for (const el of all('[data-windows]')) {
+      const windows = [...el.children] as HTMLElement[]
+      add(el, (top) => {
+        const progress = (screen * 0.95 - top) / (screen * 0.6)
+        windows.forEach((w, i) => set(w, '--on', lit(progress, i, windows.length) ? '1' : '0'))
+      })
+    }
     for (const el of all('[data-pile]')) {
       const flyers = [...el.querySelectorAll<HTMLElement>('[data-flyer]')]
       add(el, (top, _, height) => {
-        // The finished pile holds still for most of a screen before the page moves on.
-        const progress = (screen * 0.25 - top) / (height - screen * 1.5)
+        // The finished pile holds still for a moment before the page moves on.
+        const progress = (screen * 0.25 - top) / (height - screen * 1.2)
         flyers.forEach((f, i) => set(f, '--in', `${landed(progress, i, flyers.length)}`))
       })
     }
@@ -201,7 +208,7 @@ export function useParallax(ref: RefObject<HTMLElement>) {
       window.removeEventListener('pointermove', onPointer)
       window.removeEventListener('scroll', draw)
       for (const el of touched) {
-        for (const name of ['transform', 'clip-path', 'opacity', '--in']) {
+        for (const name of ['transform', 'clip-path', 'opacity', '--on', '--in']) {
           el.style.removeProperty(name)
         }
       }

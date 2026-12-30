@@ -17,3 +17,8 @@ export function landed(progress: number, index: number, count: number): number {
   const t = clamp01((clamp01(progress) * (count + 1) - index) / 2)
   return t * t * (3 - 2 * t)
 }
+
+/** Whether a window is lit. They light in a scattered order, and `count` must not divide by 7. */
+export function lit(progress: number, index: number, count: number): boolean {
+  return (index * 7) % count < clamp01(progress) * count
+}
