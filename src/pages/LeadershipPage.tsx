@@ -112,20 +112,24 @@ export default function LeadershipPage() {
   const ref = useRef<HTMLElement>(null)
   useParallax(ref)
 
-  // Once the first screen is complete, the other photos load quietly, so a fast scroll finds them.
+  // Once the first screen is complete, the other photos load one at a time, so a fast scroll finds
+  // them. All at once they would hold up the next page for a visitor who clicks on.
   useEffect(() => {
     if (savesData()) return
-    const images = [...ref.current!.querySelectorAll('img')]
-    const opening = images.filter((image) => image.loading === 'eager')
     let here = true
-    void Promise.allSettled(opening.map((image) => image.decode())).then(() => {
-      if (!here) return
+    async function loadRest() {
+      const images = [...ref.current!.querySelectorAll('img')]
+      const opening = images.filter((image) => image.loading === 'eager')
+      await Promise.allSettled(opening.map((image) => image.decode()))
       for (const image of images) {
+        if (!here) return
         if (opening.includes(image)) continue
         image.fetchPriority = 'low'
         image.loading = 'eager'
+        await image.decode().catch(() => {})
       }
-    })
+    }
+    void loadRest()
     return () => void (here = false)
   }, [])
 

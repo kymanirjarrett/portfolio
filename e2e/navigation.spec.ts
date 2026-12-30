@@ -299,16 +299,30 @@ test('leadership photos further down load after the first screen, without scroll
   await expect.poll(late).toBe(5)
 })
 
-test('the code of other pages downloads in the background', async ({ page }) => {
-  const files = await page.request
-    .get('/')
-    .then((response) => response.text())
-    .then((html) => /name="later" content="([^"]+)"/.exec(html)![1].split(' '))
-  expect(files.some((file) => file.includes('RibbonScene'))).toBe(true)
-  const fetched = new Set<string>()
-  page.on('requestfinished', (r) => fetched.add(new URL(r.url()).pathname))
+test('leaving the leadership page stops its photos from loading', async ({ page }) => {
+  const photos = new Set<string>()
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/leadership/ubsa-night*', async (route) => {
+    await held
+    await route.continue()
+  })
+  page.on('request', (r) => r.url().includes('/leadership/') && photos.add(r.url()))
   await page.goto('/leadership')
-  await expect.poll(() => files.filter((file) => !fetched.has(file))).toEqual([])
+  const asked = (name: string) => [...photos].some((url) => url.includes(name))
+  await expect.poll(() => asked('ubsa-night')).toBe(true)
+  // One at a time: nothing after the photo that is still on its way.
+  await page.waitForTimeout(500)
+  expect(asked('flyer')).toBe(false)
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Experience' })
+    .click()
+  await expect(page).toHaveURL(/experience/)
+  await page.waitForTimeout(700)
+  release()
+  await page.waitForTimeout(500)
+  expect(asked('flyer')).toBe(false)
 })
 
 test('keys meant for something else leave the open project alone', async ({ page }) => {
