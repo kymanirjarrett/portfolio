@@ -77,20 +77,6 @@
     padding-inline: var(--gutter);
   }
 
-  /* Fades the hero gradient out at the top (under the nav) and toward the text
-     column, so body copy and nav links always sit on the page background. */
-  .hero-atmosphere {
-    mask-image: linear-gradient(to bottom, transparent 0, black 20%, black 70%, transparent);
-  }
-  @media (min-width: 1024px) {
-    .hero-atmosphere {
-      mask-image:
-        linear-gradient(to right, transparent 45%, black 80%),
-        linear-gradient(to bottom, transparent 4rem, black 30%, black 70%, transparent);
-      mask-composite: intersect;
-    }
-  }
-
   /* Inner pages leave room for the nav rail on large screens. */
   @media (min-width: 1024px) {
     .with-rail {
@@ -210,11 +196,6 @@
     @apply font-display font-bold;
   }
 
-  .heading-hero {
-    @apply font-display text-hero;
-    font-weight: 700;
-  }
-
   .heading-card {
     @apply font-display text-h3;
     font-weight: 650;
@@ -223,10 +204,6 @@
   .stack-tag {
     @apply rounded-tag px-2 py-0.5 text-small text-ink/80;
     background-color: rgb(31 42 36 / 0.06);
-  }
-
-  .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-display font-semibold text-canvas transition-[transform,background-color] duration-200 ease-out-expo hover:bg-[#0b5a42] active:scale-[0.97];
   }
 
   /* A pill that swells and fills with water (PourLink). The first `i` is the pill, the

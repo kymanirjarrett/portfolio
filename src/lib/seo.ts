@@ -5,7 +5,7 @@ import { EMAIL, GITHUB_URL, LINKEDIN_URL } from '@/lib/contact'
 // Used only while prerendering, so none of this reaches the browser bundle.
 
 const PERSON_ID = `${SITE_URL}/#person`
-const IMAGE = `${SITE_URL}/og-image.png`
+const IMAGE = `${SITE_URL}/link-preview.png`
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -40,7 +40,7 @@ function breadcrumbs(page: Page) {
     itemListElement: trail.map((p, i) => ({
       '@type': 'ListItem',
       position: i + 1,
-      name: p.path === '/' ? 'Home' : p.title.split(/[:|]/)[0].trim(),
+      name: p.path === '/' ? 'Home' : p.title.split(' | ').pop(),
       item: urlOf(p.path),
     })),
   }
@@ -74,6 +74,8 @@ export function headFor(page: Page): string {
   if (page === notFound) return `<title>${title}</title>\n<meta name="robots" content="noindex" />`
 
   const url = urlOf(page.path)
+  // A link shared elsewhere has no tab beside it to say whose site it is.
+  const shared = page.path === '/' ? title : `${title} | Kymani Jarrett`
   const data = { '@context': 'https://schema.org', '@graph': structuredData(page) }
   return `<title>${title}</title>
 <meta name="description" content="${description}" />
@@ -81,7 +83,7 @@ export function headFor(page: Page): string {
 <meta property="og:type" content="${page.path === '/' ? 'profile' : 'website'}" />
 <meta property="og:site_name" content="Kymani Jarrett" />
 <meta property="og:url" content="${url}" />
-<meta property="og:title" content="${title}" />
+<meta property="og:title" content="${shared}" />
 <meta property="og:description" content="${description}" />
 <meta property="og:image" content="${IMAGE}" />
 <meta property="og:image:width" content="1200" />

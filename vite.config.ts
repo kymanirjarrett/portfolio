@@ -14,8 +14,8 @@ export default defineConfig(({ isSsrBuild }) => ({
     rollupOptions: {
       output: {
         // three.js is deliberately left out of manualChunks. Naming it here made
-        // Vite preload it from index.html, defeating the lazy import of the sphere
-        // and ShaderGradient. Left alone, Rollup keeps it in the lazy chunks.
+        // Vite preload it from index.html, defeating the lazy import of the
+        // scenes. Left alone, Rollup keeps it in the lazy chunks.
         // The prerender build leaves packages out, so it has nothing to group.
         manualChunks: isSsrBuild
           ? undefined

@@ -9,8 +9,8 @@ export default {
       colors: {
         canvas: '#F6F1E7', // page background (warm sand)
         paper: '#FFFDF8', // the project sheet, also PAPER in RibbonScene
-        'sky-deep': '#A9DAEC', // very top of the hero gradient
-        sky: '#DDF1F5', // middle of the hero gradient
+        'sky-deep': '#A9DAEC', // very top of the landing page's sky
+        sky: '#DDF1F5', // middle of the landing page's sky
         ink: '#1F2A24', // body text and the logo
         muted: '#5C6B63', // secondary text
         accent: '#0E6B4F', // links and focus rings (deep palm green)

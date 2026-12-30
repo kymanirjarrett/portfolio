@@ -11,8 +11,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4173',
-    // Reduced motion gives settled, deterministic frames: static gradient,
-    // no scroll-scrubbed offsets, no autoplay.
+    // Reduced motion gives settled, deterministic frames: no
+    // scroll-scrubbed offsets, no autoplay.
     reducedMotion: 'reduce',
   },
   // The navigation suite runs the live WebGL scenes, and a browser that has done
