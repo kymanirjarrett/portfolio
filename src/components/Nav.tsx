@@ -123,7 +123,7 @@ export default function Nav() {
                     'font-display font-medium transition-colors',
                     isCurrent(href)
                       ? 'text-ink underline decoration-accent decoration-2 underline-offset-8'
-                      : 'text-muted hover:text-ink'
+                      : 'text-ink/80 hover:text-ink'
                   )}
                 >
                   {label}
@@ -138,7 +138,7 @@ export default function Nav() {
                 type="button"
                 onClick={commandMenu.toggle}
                 aria-keyshortcuts="Meta+K Control+K"
-                className="ml-1 rounded-md px-2 py-1 font-mono text-[0.75rem] text-muted ring-1 ring-inset ring-ink/15 transition-colors hover:text-ink hover:ring-ink/30"
+                className="ml-1 rounded-md px-2 py-1 font-mono text-[0.75rem] text-ink/80 ring-1 ring-inset ring-ink/15 transition-colors hover:text-ink hover:ring-ink/30"
               >
                 <span className="sr-only">Open command menu</span>
                 <kbd aria-hidden="true" className="font-mono">

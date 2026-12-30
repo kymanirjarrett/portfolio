@@ -8,7 +8,7 @@ import {
 } from 'react'
 
 /** When the graph first shows itself, for how long, and how often after that. */
-export const PEEK_AT_MS = 900
+export const PEEK_AT_MS = 2400
 export const PEEK_FOR_MS = 1500
 export const PEEK_EVERY_MS = 8000
 
