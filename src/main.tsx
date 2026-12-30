@@ -7,6 +7,7 @@ import '@fontsource-variable/jetbrains-mono'
 import 'lenis/dist/lenis.css'
 import './index.css'
 import App, { loadPage } from './App'
+import { coverFirstLoad } from './lib/firstLoad'
 
 const root = document.getElementById('root')!
 const app = (
@@ -24,3 +25,5 @@ if (root.firstElementChild) {
     .catch(() => {})
     .then(() => hydrateRoot(root, app))
 } else createRoot(root).render(app)
+
+void coverFirstLoad(window.location.pathname)

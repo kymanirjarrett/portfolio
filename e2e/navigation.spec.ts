@@ -23,6 +23,23 @@ for (const route of navRoutes) {
   })
 }
 
+// Every test here is a later page of a visit, except the one about the loading screen.
+test.beforeEach(async ({ page }, { title }) => {
+  if (!title.startsWith('first load'))
+    await page.addInitScript(() => sessionStorage.setItem('visited', '1'))
+})
+
+test('first load is covered once, then opens on the page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/leadership')
+  const cover = page.locator('#first-load')
+  await expect(cover).toBeVisible()
+  await expect(cover).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.reload()
+  await expect(cover).toBeHidden()
+})
+
 test('logo links home', async ({ page }) => {
   await page.goto('/projects', { waitUntil: 'networkidle' })
   await expect(page.locator('body')).toBeFocused()

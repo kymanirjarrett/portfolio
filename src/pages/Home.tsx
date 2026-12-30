@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import NameGrid2D from '@/components/home/NameGrid2D'
 import { useIdleStage } from '@/hooks/useIdleStage'
@@ -8,6 +8,7 @@ import { useNameToggle } from '@/hooks/useNameToggle'
 import { usePageVisible } from '@/hooks/usePageVisible'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useWebGL } from '@/hooks/useWebGL'
+import { sceneDrawn, siteOpen } from '@/lib/firstLoad'
 import { cn } from '@/lib/utils'
 
 // One lazy chunk holds three.js and the scene.
@@ -42,8 +43,14 @@ export default function Home() {
   const onScreen = useInViewport(stageRef)
   const visible = usePageVisible()
   const [ready, setReady] = useState(false)
-  const onReady = useCallback(() => setReady(true), [])
-  const { graph, handlers } = useNameToggle(!reduced && (ready || !webGL))
+  const onReady = useCallback(() => {
+    setReady(true)
+    sceneDrawn()
+  }, [])
+  // The palm and the name make their entrance once the loading screen is out of the way.
+  const [open, setOpen] = useState(false)
+  useEffect(() => void siteOpen.then(() => setOpen(true)), [])
+  const { graph, handlers } = useNameToggle(!reduced && open && (ready || !webGL))
   const idle = useIdleStage(1, webGL) > 0
 
   return (
@@ -83,6 +90,7 @@ export default function Home() {
                 <HomeScene
                   active={onScreen && visible}
                   reduced={reduced}
+                  waiting={!open}
                   graph={graph}
                   phone={phone}
                   onReady={onReady}

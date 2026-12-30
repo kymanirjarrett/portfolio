@@ -28,9 +28,11 @@ const LEAN = THREE.MathUtils.degToRad(38)
 interface NameBlocksProps {
   graph: boolean
   reduced: boolean
+  /** Holds the entrance back. */
+  waiting: boolean
 }
 
-export default function NameBlocks({ graph, reduced }: NameBlocksProps) {
+export default function NameBlocks({ graph, reduced, waiting }: NameBlocksProps) {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const cells = useMemo(() => buildCells(), [])
   const geometry = useMemo(() => new RoundedBoxGeometry(BLOCK, 1, BLOCK, 3, 0.1), [])
@@ -101,7 +103,7 @@ export default function NameBlocks({ graph, reduced }: NameBlocksProps) {
 
   useFrame((state, delta) => {
     const s = sim.current
-    if (s.settled) return
+    if (s.settled || (waiting && s.age === 0)) return
     const dt = Math.min(delta, 1 / 30)
     const now = state.clock.getElapsedTime()
     s.age += dt

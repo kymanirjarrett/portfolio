@@ -7,6 +7,11 @@ import { PEEK_AT_MS, PEEK_EVERY_MS, PEEK_FOR_MS } from '@/hooks/useNameToggle'
 
 const env = vi.hoisted(() => ({ webGL: false, reduced: false }))
 vi.mock('@/hooks/useWebGL', () => ({ useWebGL: () => env.webGL }))
+// No loading screen here, so the page is open from the start.
+vi.mock('@/lib/firstLoad', () => ({
+  siteOpen: { then: (go: () => void) => go() },
+  sceneDrawn() {},
+}))
 vi.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => env.reduced }))
 
 function renderHome() {
