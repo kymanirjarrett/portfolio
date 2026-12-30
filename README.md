@@ -1,7 +1,7 @@
 # Portfolio
 
 > My personal portfolio, built on React, TypeScript, Tailwind CSS, and three.js :)\
-> See it here: [kymanij.vercel.app](https://kymanij.vercel.app)
+> See it here: [kymanijarrett.dev](https://kymanijarrett.dev)
 
 ## Stack
 
