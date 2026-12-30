@@ -6,13 +6,24 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+# A newer push replaces the run before it, except on main.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   ci:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -39,12 +50,15 @@ jobs:
         run: npm run build
 
   screenshots:
-    name: Visual snapshots
+    name: Browser tests and screenshots
     needs: ci
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -61,7 +75,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Capture screenshots
+      - name: Run browser tests
         run: npm run test:e2e
 
       - name: Upload screenshots
