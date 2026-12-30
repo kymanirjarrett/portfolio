@@ -8,25 +8,19 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { usePresence } from 'motion/react'
-import { ArrowLeft, ArrowRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import StackTags from '@/components/StackTags'
 import StatusMarker from '@/components/StatusMarker'
 import Tooltip from '@/components/Tooltip'
 import { projectPath, projects, type Project } from '@/data/projects'
-import { projectAt } from '@/lib/wall'
+import { cn } from '@/lib/utils'
 import PictureLoop from './PictureLoop'
+import type { NameSpot } from './RibbonScene'
+import RisingLines from './RisingLines'
+import TideButton from './TideButton'
 
-/** A rectangle on the screen, in px. */
-export interface Box {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-const OPEN_MS = 820
-const CLOSE_MS = 520
-const EASE = 'cubic-bezier(0.5, 0, 0.1, 1)'
+/** The ribbon scene takes this long to fold the sheet back into a card. */
+const CLOSE_MS = 600
 
 const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
 
@@ -34,86 +28,80 @@ interface ProjectSheetProps {
   project: Project
   /** Plays the motion. Off under reduced motion. */
   animated: boolean
-  /** The window it grows out of. Null when the visit starts here. */
-  from: { current: Box | null }
-  /** Finds the window it shrinks back into. */
-  measure: { current: () => Box | null }
+  /** The ribbon draws the paper. Without it the sheet has its own. */
+  drawn: boolean
+  /** The name on the card that was clicked. Null when the visit starts here. */
+  from: { current: NameSpot | null }
+  /** Finds that name again on the way back. */
+  home: { current: () => NameSpot | null }
 }
 
 /**
- * One project over the wall: what it is, how it works, and its pictures. It grows
- * out of the window that was clicked, and shrinks back into it. Each project has
- * its own address, so the back button closes it and a link can point straight at it.
+ * One project: what it is, how it works, and its pictures. The card that was
+ * clicked straightens out into the paper behind it (see RibbonScene), and its
+ * name flies up to become the title. Each project has its own address, so the
+ * back button closes it and a link can point straight at it.
  */
-export default function ProjectSheet({ project, animated, from, measure }: ProjectSheetProps) {
+export default function ProjectSheet({ project, animated, drawn, from, home }: ProjectSheetProps) {
+  const { id } = project
   const sheet = useRef<HTMLDivElement>(null)
-  const flying = useRef<HTMLImageElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const [present, remove] = usePresence()
   const navigate = useNavigate()
   const { state } = useLocation()
-  /** The project it opened on. Its pictures are flown in rather than slid in. */
-  const [first] = useState(project.id)
-  const name = project.shortTitle ?? project.title
+  const [start] = useState(() => ({ id, name: from.current }))
+  const flies = animated && id === start.id && start.name !== null
+  // A visit that starts here shows everything at once.
+  const enters = animated && (id !== start.id || start.name !== null)
+  /** Opening waits for the card to flatten. Stepping between projects does not. */
+  const wait = flies ? 330 : 120
+  const enter = enters ? 'enter-up' : ''
   const index = projects.indexOf(project)
+  const beside = (step: number) => projects[(index + step + projects.length) % projects.length]
 
   const close = useCallback(() => {
-    if (state?.fromWall) navigate(-1)
+    if (state?.fromRibbon) navigate(-1)
     else navigate('/projects', { replace: true })
   }, [navigate, state])
   const show = useCallback(
     (step: number) => {
-      const next = projects[projectAt(index + step, projects.length)]
+      const next = projects[(index + step + projects.length) % projects.length]
       navigate(projectPath(next), { replace: true, state })
     },
     [index, navigate, state]
   )
 
-  // Grow out of the window, with its picture flying to its place in the column.
   useLayoutEffect(() => {
-    const box = from.current
+    const { name } = start
     from.current = null
-    if (!box || !animated) return
-    const el = sheet.current!
-    const image = flying.current!
-    const own = el.getBoundingClientRect()
-    const place = el.querySelector('li > div')!.getBoundingClientRect()
-    const timing = { duration: OPEN_MS, easing: EASE }
-    const shape = el.animate(
-      [{ clipPath: cut(box, own) }, { clipPath: 'inset(0 round 24px 24px 0 0)' }],
-      timing
-    )
-    const flight = image.animate([at(box, own), at(place, own)], timing)
-    const fade = image.animate([{ opacity: 1 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], {
-      duration: OPEN_MS,
+    if (!name || !animated) return
+    return fly(title.current!, name, {
+      duration: 620,
+      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
     })
-    return () => [shape, flight, fade].forEach((a) => a.cancel())
-  }, [animated, from])
+  }, [start, animated, from])
 
   useLayoutEffect(() => {
     if (present) return
-    const el = sheet.current!
-    const box = animated ? measure.current() : null
-    if (!box) {
-      // AnimatePresence misses a removal made before it has finished this update.
-      const timer = window.setTimeout(remove)
-      return () => window.clearTimeout(timer)
+    const name = animated && drawn ? home.current() : null
+    // AnimatePresence misses a removal made before it has finished this update.
+    const timer = window.setTimeout(remove, name ? CLOSE_MS : 0)
+    if (!name) return () => window.clearTimeout(timer)
+    const fades = [...sheet.current!.querySelectorAll('[data-fades]')].map((el) =>
+      el.animate({ opacity: 0 }, { duration: 160, fill: 'forwards' })
+    )
+    const land = fly(title.current!, name, {
+      duration: CLOSE_MS,
+      easing: 'cubic-bezier(0.45, 0, 0.55, 1)',
+      direction: 'reverse',
+      fill: 'forwards',
+    })
+    return () => {
+      window.clearTimeout(timer)
+      fades.forEach((a) => a.cancel())
+      land()
     }
-    const own = el.getBoundingClientRect()
-    const timing = { duration: CLOSE_MS, easing: EASE, fill: 'forwards' as const }
-    const shape = el.animate(
-      [{ clipPath: 'inset(0 round 24px 24px 0 0)' }, { clipPath: cut(box, own) }],
-      timing
-    )
-    const image = flying.current!
-    const hold = image.animate([at(box, own), at(box, own)], timing)
-    const fade = image.animate(
-      [{ opacity: 0 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }],
-      timing
-    )
-    shape.onfinish = remove
-    return () => [shape, hold, fade].forEach((a) => a.cancel())
-  }, [present, remove, animated, measure])
+  }, [present, remove, animated, drawn, home])
 
   // Everything behind it is out of reach until it closes.
   useEffect(() => {
@@ -126,7 +114,6 @@ export default function ProjectSheet({ project, animated, from, measure }: Proje
   }, [present])
 
   // Focus goes to the project, and back to what opened it afterwards.
-  const { id } = project
   useEffect(() => {
     title.current!.focus({ preventScroll: true })
     sheet.current!.scrollTop = 0
@@ -153,8 +140,6 @@ export default function ProjectSheet({ project, animated, from, measure }: Proje
     return () => window.removeEventListener('keydown', onKey)
   }, [present, close, show])
 
-  const round =
-    'grid size-11 place-items-center rounded-full bg-canvas text-ink ring-1 ring-ink/15 transition-colors hover:bg-ink hover:text-canvas'
   return (
     <div
       ref={sheet}
@@ -163,119 +148,161 @@ export default function ProjectSheet({ project, animated, from, measure }: Proje
       aria-labelledby="project-title"
       data-project-sheet
       data-lenis-prevent
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas lg:inset-x-[clamp(2rem,4.5vw,6rem)] lg:top-5 lg:overflow-hidden lg:rounded-t-panel"
+      className={cn(
+        'fixed inset-0 z-50 overflow-y-auto overscroll-contain lg:inset-x-[clamp(2.5rem,4.5vw,6rem)] lg:inset-y-4 lg:overflow-hidden lg:rounded-panel',
+        !drawn && 'bg-paper',
+        !present && 'pointer-events-none'
+      )}
     >
-      <div className="grid gap-10 px-gutter pb-16 pt-20 lg:h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-[clamp(2rem,4vw,5rem)] lg:py-0 lg:pl-[clamp(2rem,4vw,5rem)] lg:pr-24">
+      <div className="grid gap-10 px-gutter pb-16 pt-20 lg:h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-[clamp(2rem,4vw,5rem)] lg:py-0 lg:pl-[clamp(1.75rem,2.6vw,3.5rem)] lg:pr-[5.75rem]">
         <div
           key={id}
           data-scrolls
-          className="flex flex-col lg:h-full lg:overflow-y-auto lg:pb-10 lg:pt-[clamp(2rem,6vh,6rem)]"
+          className="flex flex-col gap-8 lg:h-full lg:overflow-y-auto lg:py-[clamp(1.5rem,2.6vw,3rem)]"
         >
-          <p className="enter-up font-display text-lead font-medium text-muted" style={delay(260)}>
-            {project.kind}
-          </p>
-          <h1
-            ref={title}
-            id="project-title"
-            tabIndex={-1}
-            className="enter-up mt-1 font-display text-[clamp(2.5rem,1.6rem+3vw,5.5rem)] font-bold leading-[0.98] tracking-[-0.03em]"
-            style={delay(320)}
-          >
-            {name}
-          </h1>
-          {project.inDevelopment && (
-            <p className="enter-up mt-4" style={delay(380)}>
-              <StatusMarker />
-            </p>
-          )}
-          <p className="enter-up mt-5 max-w-[46ch] text-lead leading-normal" style={delay(420)}>
-            {project.description}
-          </p>
-          {(project.liveUrl || project.repoUrl) && (
-            <div className="enter-up mt-6 flex flex-wrap gap-3" style={delay(470)}>
-              {project.liveUrl && (
-                <a
-                  className="btn-primary"
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Website
-                </a>
+          <div>
+            <h1
+              ref={title}
+              id="project-title"
+              tabIndex={-1}
+              className={cn(
+                'w-fit origin-top-left font-display text-[clamp(2.5rem,1.6rem+2.6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.03em]',
+                !flies && enter
               )}
-              {project.repoUrl && (
-                <a
-                  className="btn-quiet"
-                  href={project.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Source Code
-                </a>
+            >
+              {project.shortTitle ?? project.title}
+            </h1>
+            <div data-fades>
+              {project.inDevelopment && (
+                <p className={cn('mt-4', enter)} style={delay(wait)}>
+                  <StatusMarker />
+                </p>
+              )}
+              <RisingLines
+                text={project.description}
+                delay={enters ? wait : null}
+                className="mt-5 max-w-[42ch] text-lead leading-snug"
+              />
+              {(project.liveUrl || project.repoUrl) && (
+                <div className={cn('mt-6 flex flex-wrap gap-3', enter)} style={delay(wait + 300)}>
+                  {project.liveUrl && (
+                    <a
+                      className="btn-primary"
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Website
+                    </a>
+                  )}
+                  {project.repoUrl && (
+                    <a
+                      className="btn-quiet"
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Source Code
+                    </a>
+                  )}
+                </div>
               )}
             </div>
-          )}
-          <h2 className="enter-up mt-6 font-display font-semibold" style={delay(530)}>
-            How it works
-          </h2>
-          <p className="enter-up mt-1.5 max-w-[58ch] leading-normal text-ink/80" style={delay(570)}>
-            {project.how}
-          </p>
-          <div className="enter-up mt-6" style={delay(630)}>
-            <h2 className="font-display font-semibold">Built with</h2>
-            <StackTags items={project.stack} label={`${name} stack`} className="mt-2.5" />
+          </div>
+          {/* Sits at the foot of the sheet, with the empty space above it. */}
+          <div data-fades className="lg:mt-auto">
+            <h2 className={cn('font-display font-semibold', enter)} style={delay(wait + 220)}>
+              How it works
+            </h2>
+            <RisingLines
+              text={project.how}
+              delay={enters ? wait + 260 : null}
+              className="mt-1.5 max-w-[58ch] leading-normal text-ink/80"
+            />
+            <div className={cn('mt-5', enter)} style={delay(wait + 420)}>
+              <StackTags items={project.stack} label="Built with" />
+            </div>
           </div>
         </div>
-        <PictureLoop
+        <div
           key={`${id}-pictures`}
-          shots={project.shots}
-          live={animated}
-          arrives={id !== first}
-          area={sheet}
-        />
+          data-fades
+          className={cn('min-h-0', enters && 'enter-pictures')}
+          style={delay(flies ? 180 : 60)}
+        >
+          <PictureLoop shots={project.shots} live={animated} area={sheet} />
+        </div>
       </div>
 
-      <div className="fixed right-4 top-4 lg:absolute lg:right-6 lg:top-6">
-        <Tooltip label="Close" align="end">
-          <button type="button" aria-label="Close project" onClick={close} className={round}>
-            <X size={20} aria-hidden />
-          </button>
-        </Tooltip>
+      <div data-fades className="fixed right-4 top-4 z-10 lg:absolute lg:right-6 lg:top-6">
+        <div className={enter} style={delay(wait + 380)}>
+          <TideButton label="Close project" onClick={close} />
+        </div>
       </div>
-      <div className="flex justify-center gap-3 pb-10 lg:absolute lg:bottom-6 lg:right-6 lg:flex-col lg:pb-0">
+
+      {/* The neighbours show at both sides on large screens, and are buttons there. */}
+      <div data-fades className="flex justify-center gap-3 pb-10">
         {([-1, 1] as const).map((step) => {
-          const next = projects[projectAt(index + step, projects.length)]
+          const next = beside(step)
           const label = `${step < 0 ? 'Previous' : 'Next'}: ${next.shortTitle ?? next.title}`
           const Arrow = step < 0 ? ArrowLeft : ArrowRight
           return (
-            <Tooltip key={step} label={label} align="end">
-              <button type="button" aria-label={label} onClick={() => show(step)} className={round}>
-                <Arrow size={20} aria-hidden />
+            <Tooltip
+              key={step}
+              label={label}
+              align={step < 0 ? 'start' : 'end'}
+              className={cn(
+                'lg:!fixed lg:top-1/2 lg:w-[clamp(2.5rem,4.5vw,6rem)] lg:-translate-y-1/2 lg:justify-center',
+                step < 0 ? 'lg:left-0' : 'lg:right-0'
+              )}
+            >
+              <button
+                type="button"
+                aria-label={label}
+                onClick={() => show(step)}
+                className="group grid size-11 place-items-center rounded-full text-ink ring-1 ring-ink/15 lg:h-[70vh] lg:w-full lg:rounded-none lg:ring-0"
+              >
+                <Arrow
+                  size={20}
+                  aria-hidden
+                  className={cn(
+                    'transition-transform duration-300 ease-out-expo',
+                    step < 0 ? 'group-hover:-translate-x-1' : 'group-hover:translate-x-1'
+                  )}
+                />
               </button>
             </Tooltip>
           )
         })}
       </div>
-
-      {/* Stands in for the window's picture while the sheet opens and closes. */}
-      <img
-        ref={flying}
-        src={project.shots[0].src}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 rounded-xl object-cover opacity-0"
-      />
     </div>
   )
 }
 
-/** Clips the sheet down to a box on the screen. */
-const cut = (box: Box, own: DOMRect) =>
-  `inset(${box.y - own.y}px ${own.right - box.x - box.width}px ${own.bottom - box.y - box.height}px ${box.x - own.x}px round 12px)`
-
-/** Puts the flying picture over a box on the screen. */
-const at = (box: Box, own: DOMRect) => ({
-  transform: `translate(${box.x - own.x}px, ${box.y - own.y}px)`,
-  width: `${box.width}px`,
-  height: `${box.height}px`,
-})
+/** Moves the title between the name on the card and its own place. Returns a way to stop it. */
+function fly(title: HTMLElement, name: NameSpot, timing: KeyframeAnimationOptions) {
+  const own = title.getBoundingClientRect()
+  const size = parseFloat(getComputedStyle(title).fontSize)
+  // The text's baseline sits 0.836 of its size below the top of the heading.
+  const y = name.y - 0.836 * name.size - own.y
+  const flight = title.animate(
+    [
+      {
+        transform: `translate(${name.x - own.x}px, ${y}px) scale(${name.size / size})`,
+        color: '#fff',
+      },
+      { color: '#1F2A24', offset: 0.45 },
+      { transform: 'none', color: '#1F2A24' },
+    ],
+    timing
+  )
+  // On its way it leaves the column, which would cut it off.
+  const column = title.closest<HTMLElement>('[data-scrolls]')!
+  column.style.overflow = 'visible'
+  const free = () => (column.style.overflow = '')
+  if (timing.fill !== 'forwards') flight.onfinish = free
+  return () => {
+    flight.cancel()
+    free()
+  }
+}

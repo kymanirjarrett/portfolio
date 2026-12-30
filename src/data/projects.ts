@@ -17,7 +17,7 @@ export interface Project {
   liveUrl: string | null
   repoUrl: string | null
   inDevelopment: boolean
-  /** Pictures of it. The first one also hangs in its window on the wall. */
+  /** Pictures of it. The first one is also on its card. */
   shots: [Shot, ...Shot[]]
 }
 

@@ -81,7 +81,7 @@ export default function Nav() {
                   aria-current={isCurrent(href) ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-2 py-0.5 font-display transition-colors',
-                    isCurrent(href) ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
+                    isCurrent(href) ? 'font-semibold text-ink' : 'text-ink/75 hover:text-ink'
                   )}
                 >
                   {label}

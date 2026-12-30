@@ -6,21 +6,17 @@ import { cn } from '@/lib/utils'
 
 /** Space between pictures, in px. Matches the `pb-6` below. */
 const GAP = 24
-/** The pictures arrive from this far below, in px. */
-const ARRIVE = 260
 
 interface PictureLoopProps {
   shots: Shot[]
   /** Runs the endless column on large screens. Otherwise the pictures are an ordinary stack. */
   live: boolean
-  /** Slides the pictures in from below. */
-  arrives: boolean
   /** Scrolling anywhere in here moves the pictures. */
   area: RefObject<HTMLElement>
 }
 
 /** A project's pictures. On large screens they scroll without end, and drift in their frames. */
-export default function PictureLoop({ shots, live, arrives, area }: PictureLoopProps) {
+export default function PictureLoop({ shots, live, area }: PictureLoopProps) {
   const ref = useRef<HTMLUListElement>(null)
   // One picture has nothing to loop with.
   const large = useMediaQuery('(min-width: 1024px)')
@@ -33,8 +29,9 @@ export default function PictureLoop({ shots, live, arrives, area }: PictureLoopP
     const sheet = area.current!
     const items = [...track.children] as HTMLElement[]
     const pictures = items.map((item) => item.querySelector('img')!)
-    let target = 0
-    let at = arrives ? -ARRIVE : 0
+    // Starts with a gap above the first picture.
+    let target = -GAP
+    let at = target
     let last = performance.now()
     let frame = requestAnimationFrame(draw)
 
@@ -111,11 +108,11 @@ export default function PictureLoop({ shots, live, arrives, area }: PictureLoopP
       screen.removeEventListener('pointercancel', onUp)
       for (const el of [track, ...items, ...pictures]) el.style.transform = ''
     }
-  }, [loops, arrives, shots, area])
+  }, [loops, shots, area])
 
   const picture = ({ src, alt }: Shot, copy: boolean) => (
     <li key={src + copy} aria-hidden={copy || undefined} className="pb-6">
-      <div className="aspect-[1440/820] overflow-hidden rounded-xl bg-ink/5 ring-1 ring-ink/10">
+      <div className="aspect-[1440/820] overflow-hidden rounded-lg bg-ink/5">
         <img src={src} alt={copy ? '' : alt} draggable={false} className="size-full object-cover" />
       </div>
     </li>
@@ -127,7 +124,7 @@ export default function PictureLoop({ shots, live, arrives, area }: PictureLoopP
         loops
           ? 'touch-none overflow-hidden'
           : shots.length > 1
-            ? !live && 'lg:overflow-y-auto'
+            ? !live && 'lg:overflow-y-auto lg:pt-6'
             : 'lg:flex lg:items-center'
       )}
     >

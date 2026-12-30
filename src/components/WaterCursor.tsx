@@ -164,6 +164,8 @@ export default function WaterCursor() {
       size += (swell - size) * (1 - Math.exp(-16 * dt))
       trail.settle(dt)
       paint!(trail, size)
+      // Poured away, its shadow goes too.
+      if (seen) canvas.style.opacity = String(Math.min(1, size * 3))
       const still = trail.still && Math.abs(swell - size) < 0.005
       frame = still ? 0 : requestAnimationFrame(draw)
     }
@@ -182,11 +184,14 @@ export default function WaterCursor() {
         trail.moveTo(clientX, clientY, timeStamp)
       const target = e.target as Element
       swell = target.closest?.('a, button, [role="button"], [data-clickable]') ? 1.2 : 1
+      // The drop pours into the close button (see TideButton).
+      if (target.closest?.('[data-drinks]')) swell = 0.001
       if (!seen) show(true)
       if (frame) return
       last = performance.now()
       frame = requestAnimationFrame(draw)
     }
+    const onOver = (e: PointerEvent) => seen && onMove(e)
     const onLeave = () => show(false)
     const onLost = () => {
       stop()
@@ -195,11 +200,14 @@ export default function WaterCursor() {
     function stop() {
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onMove)
+      root.removeEventListener('pointerover', onOver)
       root.removeEventListener('pointerleave', onLeave)
       canvas.removeEventListener('webglcontextlost', onLost)
     }
 
     window.addEventListener('pointermove', onMove, { passive: true })
+    // Also when something new shows up under a mouse that stands still.
+    root.addEventListener('pointerover', onOver, { passive: true })
     root.addEventListener('pointerleave', onLeave)
     canvas.addEventListener('webglcontextlost', onLost)
     return () => {

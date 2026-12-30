@@ -136,45 +136,41 @@ test('experience spiral keeps going after the last role, and scrolls straight ba
   await expect(page.locator('body')).not.toHaveAttribute('data-joke-reopened')
 })
 
-test('projects wall turns to a project when its name is clicked', async ({ page }) => {
+test('the projects ribbon moves with the arrow keys, and Enter opens the card in front', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/projects', { waitUntil: 'networkidle' })
-  const name = (label: string) => page.getByRole('button', { name: label })
-  await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
-  for (const [next, back] of [
-    ['ArrowRight', 'ArrowLeft'],
-    ['ArrowDown', 'ArrowUp'],
-  ]) {
-    await page.keyboard.press(next)
-    await expect(name('Clausify')).toHaveAttribute('aria-current', 'true')
-    await page.keyboard.press(back)
-    await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('[data-testid="project-ribbon"][data-ready]')).toBeVisible()
+  for (const [keys, name] of [
+    [['ArrowRight'], 'Clausify'],
+    [['ArrowDown', 'ArrowDown', 'ArrowUp'], 'Waypoint'],
+    // The ribbon is a circle.
+    [['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], 'Bearcat Buddies'],
+  ] as const) {
+    for (const key of keys) await page.keyboard.press(key)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
   }
-  // Pointing at a name does nothing. It takes a click.
-  await name('Subspot').hover()
-  await page.waitForTimeout(500)
-  await expect(name('Vigil')).toHaveAttribute('aria-current', 'true')
-  await name('Subspot').click()
-  await expect(name('Subspot')).toHaveAttribute('aria-current', 'true')
 })
 
-test('a project opens over the wall, and closes back to its window', async ({ page }) => {
+test('a card opens into its project, and closes back onto the ribbon', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/projects', { waitUntil: 'networkidle' })
-  const name = (label: string) => page.getByRole('button', { name: label, exact: true })
-  await name('Clausify').click()
-  await expect(page.getByText('AI contract analysis')).toBeVisible()
-  // Let the wall settle before aiming at the window.
-  await page.waitForTimeout(1500)
-  await page.mouse.click(720, 380)
-  const sheet = page.getByRole('dialog', { name: 'Clausify' })
+  await expect(page.locator('[data-testid="project-ribbon"][data-ready]')).toBeVisible()
+  // Let the ribbon settle before aiming at a card.
+  await page.waitForTimeout(2500)
+  await page.mouse.click(720, 450)
+  const sheet = page.getByRole('dialog', { name: 'Vigil' })
   await expect(sheet).toBeVisible({ timeout: 15_000 })
-  await expect(page).toHaveURL(/\/projects\/clausify$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clausify')
+  await expect(page).toHaveURL(/\/projects\/vigil$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await expect(sheet.getByRole('link', { name: 'Source Code' })).toHaveAttribute(
     'href',
-    'https://github.com/kymanirjarrett/clausify'
+    'https://github.com/kymanirjarrett/vigil'
   )
 
   // The wheel moves the pictures, and they never run out.
@@ -186,13 +182,14 @@ test('a project opens over the wall, and closes back to its window', async ({ pa
   await page.mouse.wheel(0, 300)
   await expect.poll(place).not.toBe(before)
 
-  // The arrows step to the next project without closing.
+  // The neighbour at the edge, and the arrow keys, step without closing.
+  await page.mouse.click(1425, 450)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clausify')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waypoint')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page).toHaveURL(/\/projects$/)
-  await expect(name('Waypoint')).toHaveAttribute('aria-current', 'true')
 
   // Back and forward work too.
   await page.goForward()
@@ -245,20 +242,4 @@ test('projects sit in place under reduced motion', async ({ page }) => {
   await expect(page.getByRole('article')).toHaveCount(5)
   for (const row of await page.getByRole('article').all())
     await expect(row).toHaveCSS('transform', 'none')
-})
-
-test('the project names wait for the windows', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route('**/projects/*.webp', async (route) => {
-    await held
-    await route.continue()
-  })
-  await page.goto('/projects')
-  const name = page.getByTestId('project-wall').locator('button', { hasText: 'Vigil' })
-  await expect(name).toBeAttached()
-  await expect(name).toBeHidden()
-  release()
-  await expect(name).toBeVisible()
 })

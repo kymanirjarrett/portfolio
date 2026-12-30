@@ -127,6 +127,66 @@
     animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
   }
 
+  /* Projects: the sea from the beach, in colour only. Mostly water, sand at the foot. */
+  .from-beach {
+    background: linear-gradient(#7ccadd, #97d5e2 45%, #c6e8e8 76%, #ece9db 90%, var(--canvas));
+  }
+  /* On upright screens the cards fill the height, and fade out under the text. */
+  @media (max-aspect-ratio: 9/10) {
+    .below-intro {
+      mask-image: linear-gradient(transparent 10.5rem, black 14rem);
+    }
+  }
+  /* A project's pictures slide up as the card flattens. */
+  .enter-pictures {
+    animation: enter-pictures 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+  /* A line of text climbs out from behind its own edge, untwisting on the way. */
+  .rise-line {
+    transform-origin: 0 100%;
+    animation: rise-line 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+
+  /* The close button (TideButton). The tide comes up, and the cross swims out and back in. */
+  .tide {
+    @apply relative block size-12 overflow-hidden rounded-full bg-ink text-canvas transition-transform duration-500 ease-out-expo;
+  }
+  .tide:active {
+    scale: 0.94;
+  }
+  .tide i {
+    position: absolute;
+    left: -50%;
+    top: 100%;
+    width: 200%;
+    height: 200%;
+    border-radius: 42%;
+    background: #1c7f9b;
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .tide b {
+    position: absolute;
+    left: calc(50% - 9px);
+    top: calc(50% - 1px);
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: rotate(45deg);
+    --turn: 45deg;
+  }
+  .tide b + b {
+    transform: rotate(-45deg);
+    --turn: -45deg;
+    animation-delay: 80ms !important;
+  }
+  .tide:is(:hover, :focus-visible) i {
+    transform: translateY(-62%) rotate(100deg);
+  }
+  .tide:is(:hover, :focus-visible) b {
+    animation: swim 520ms cubic-bezier(0.6, 0, 0.2, 1);
+  }
+
   .heading-display {
     @apply font-display font-bold;
   }
@@ -188,5 +248,25 @@
   }
   to {
     clip-path: circle(150vmax at 22% 30vh);
+  }
+}
+@keyframes enter-pictures {
+  from {
+    opacity: 0;
+    transform: translateY(32vh);
+  }
+}
+@keyframes rise-line {
+  from {
+    transform: translateY(115%) rotate(4deg);
+  }
+}
+/* Each stroke leaves along its own direction, and comes back from the other side. */
+@keyframes swim {
+  49% {
+    transform: rotate(var(--turn)) translateX(36px);
+  }
+  50% {
+    transform: rotate(var(--turn)) translateX(-36px);
   }
 }
