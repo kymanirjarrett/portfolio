@@ -1,7 +1,6 @@
 import { lazy, Suspense, useRef } from 'react'
 import { motion } from 'motion/react'
 import RotatingDescriptor from '@/components/RotatingDescriptor'
-import HeroAtmosphere from '@/components/HeroAtmosphere'
 import { useWebGL } from '@/hooks/useWebGL'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useInViewport } from '@/hooks/useInViewport'
@@ -46,9 +45,7 @@ export default function Hero() {
               animate: { opacity: 1 },
               transition: { duration: 1.6, ease: 'easeOut' },
             })}
-      >
-        <HeroAtmosphere active={active} />
-      </motion.div>
+      ></motion.div>
 
       <div className="page-grid relative pb-12 pt-28 lg:min-h-[100svh] lg:items-center lg:pb-24 lg:pt-32">
         <div className="relative z-10 col-span-12 lg:col-span-7">
