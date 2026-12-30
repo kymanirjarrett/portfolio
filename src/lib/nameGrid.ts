@@ -84,9 +84,9 @@ export interface GridCell {
 export const GRAPH_SEED = 0x4b4a
 
 /** All 371 cells, column-major, with their resting and graph states. */
-export function buildCells(word = 'KYMANI', seed = GRAPH_SEED): GridCell[] {
-  const layout = layoutWord(word)
-  const graph = generateGraph(seed)
+export function buildCells(): GridCell[] {
+  const layout = layoutWord('KYMANI')
+  const graph = generateGraph(GRAPH_SEED)
   const cells: GridCell[] = []
   for (let col = 0; col < GRID_COLS; col++) {
     for (let row = 0; row < GRID_ROWS; row++) {
@@ -96,5 +96,5 @@ export function buildCells(word = 'KYMANI', seed = GRAPH_SEED): GridCell[] {
   return cells
 }
 
-/** Palette for each level, matching the `level-*` Tailwind tokens. */
+/** Palette for each level. Level 0 is also `level-0` in tailwind.config.js. */
 export const LEVEL_COLORS = ['#E8E3D6', '#A7E3C4', '#4CC38A', '#1F9A6B', '#0E6B4F'] as const

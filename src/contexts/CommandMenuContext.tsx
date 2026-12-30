@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import { isCommandMenuShortcut } from '@/lib/platform'
 
 // The menu (cmdk and its dialog) loads the first time it opens, so it stays out
@@ -62,9 +63,11 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
     <CommandMenuContext.Provider value={value}>
       {children}
       {(open || loaded) && (
-        <Suspense fallback={null}>
-          <CommandMenu open={open} onOpenChange={setOpen} />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={null}>
+            <CommandMenu open={open} onOpenChange={setOpen} />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </CommandMenuContext.Provider>
   )

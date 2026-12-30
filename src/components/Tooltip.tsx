@@ -9,7 +9,6 @@ interface TooltipProps {
   children: ReactNode
   /** Where the bubble lines up under the control. Use "end" near the right edge. */
   align?: 'center' | 'end' | 'start'
-  className?: string
 }
 
 /**
@@ -21,7 +20,7 @@ interface TooltipProps {
  * The bubble is aria-hidden because it repeats the control's aria-label;
  * screen readers already announce that name.
  */
-export default function Tooltip({ label, children, align = 'center', className }: TooltipProps) {
+export default function Tooltip({ label, children, align = 'center' }: TooltipProps) {
   const [open, setOpen] = useState(false)
   const timer = useRef<number>()
 
@@ -30,7 +29,10 @@ export default function Tooltip({ label, children, align = 'center', className }
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      // Closes only the tooltip, not the project sheet around it.
+      e.preventDefault()
+      setOpen(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -59,7 +61,7 @@ export default function Tooltip({ label, children, align = 'center', className }
 
   return (
     <span
-      className={cn('relative inline-flex', className)}
+      className="relative inline-flex"
       onPointerEnter={(e) => e.pointerType !== 'touch' && show(OPEN_DELAY_MS)}
       onPointerLeave={hide}
       onFocus={onFocus}

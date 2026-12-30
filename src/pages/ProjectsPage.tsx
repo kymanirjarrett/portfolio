@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import ProjectList from '@/components/ProjectList'
 import { PageHeader } from '@/components/PageLayout'
 import ProjectRibbon from '@/components/projects/ProjectRibbon'
@@ -15,13 +16,18 @@ import { cn } from '@/lib/utils'
 export default function ProjectsPage() {
   const { pathname } = useLocation()
   const reduced = useReducedMotion()
-  const webGL = useWebGL()
+  const [failed, setFailed] = useState(false)
+  const webGL = useWebGL() && !failed
   // Too short for the ribbon and the text, such as a phone on its side.
   const short = useMediaQuery('(max-height: 479px)')
   const open = projects.find((p) => projectPath(p) === pathname) ?? null
   const ribbon = webGL && !reduced && !short
   const [drawn, setDrawn] = useState(false)
   const onDrawn = useCallback(() => setDrawn(true), [])
+  // A ribbon that comes back has to draw itself again first.
+  useEffect(() => {
+    if (!ribbon) setDrawn(false)
+  }, [ribbon])
   const from = useRef<NameSpot | null>(null)
   const home = useRef<() => NameSpot | null>(() => null)
   const column = useRef<Column>({ gap: 0 })
@@ -29,22 +35,24 @@ export default function ProjectsPage() {
   return (
     <main id="main-content">
       {ribbon ? (
-        <ProjectRibbon
-          projects={projects}
-          open={open}
-          from={from}
-          home={home}
-          column={column}
-          onDrawn={onDrawn}
-        />
+        <ErrorBoundary onError={() => setFailed(true)}>
+          <ProjectRibbon
+            projects={projects}
+            open={open}
+            from={from}
+            home={home}
+            column={column}
+            onDrawn={onDrawn}
+          />
+        </ErrorBoundary>
       ) : (
         // This list is also the prerendered page. It waits, so most visitors go
         // straight to the ribbon, but it still shows up if the ribbon is slow.
         !open && (
           <div className={cn('with-rail', !short && 'enter-up [--delay:1500ms]')}>
-            <PageHeader title="Things I've built" back={{ label: 'Back to home', to: '/' }} />
+            <PageHeader title="Things I've built" />
             <div className="page-grid overflow-x-clip pb-section">
-              <ProjectList projects={projects} headingLevel="h2" />
+              <ProjectList projects={projects} />
             </div>
           </div>
         )

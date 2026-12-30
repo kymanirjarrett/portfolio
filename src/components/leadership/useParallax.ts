@@ -64,15 +64,26 @@ export function useParallax(ref: RefObject<HTMLElement>) {
       el.dataset.rise = 'wait'
       seen.observe(el)
     }
-    for (const el of numbers.keys()) {
+    // Screen readers get the real number while the visible one counts.
+    const spoken = [...numbers].map(([el, number]) => {
+      const copy = document.createElement('span')
+      copy.className = 'sr-only'
+      copy.textContent = number
+      el.after(copy)
+      el.ariaHidden = 'true'
       el.textContent = '0+'
       seen.observe(el)
-    }
+      return copy
+    })
     return () => {
       seen.disconnect()
       for (const run of counting) run.stop()
       for (const el of lines) el.dataset.rise = ''
-      for (const [el, number] of numbers) el.textContent = number
+      for (const copy of spoken) copy.remove()
+      for (const [el, number] of numbers) {
+        el.textContent = number
+        el.ariaHidden = null
+      }
     }
   }, [ref, reduced])
 
@@ -82,10 +93,10 @@ export function useParallax(ref: RefObject<HTMLElement>) {
     const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)]
     const items: { box: HTMLElement; draw: Draw; top: number; height: number }[] = []
     const add = (box: HTMLElement, draw: Draw) => items.push({ box, draw, top: 0, height: 0 })
-    const touched: HTMLElement[] = []
+    const touched = new Set<HTMLElement>()
     const set = (el: HTMLElement, name: string, value: string) => {
       el.style.setProperty(name, value)
-      if (!touched.includes(el)) touched.push(el)
+      touched.add(el)
     }
 
     // Small screens get smaller moves, so photos stay clear of the text.
@@ -144,8 +155,10 @@ export function useParallax(ref: RefObject<HTMLElement>) {
       })
     }
     for (const el of all('[data-pile]')) {
-      const flyers = [...el.querySelectorAll<HTMLElement>('[data-flyer]')]
+      const flyers = [...el.querySelectorAll<HTMLImageElement>('[data-flyer]')]
       add(el, (top, _, height) => {
+        // They wait below the edge, where the browser would only fetch them mid-flight.
+        if (flyers[0].loading === 'lazy') flyers.forEach((f) => (f.loading = 'eager'))
         // The finished pile holds still for a moment before the page moves on.
         const progress = (screen * 0.25 - top) / (height - screen * 1.2)
         flyers.forEach((f, i) => set(f, '--in', `${landed(progress, i, flyers.length)}`))

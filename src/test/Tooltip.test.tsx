@@ -48,6 +48,29 @@ describe('Tooltip', () => {
     expect(bubble).toHaveAttribute('data-open', 'false')
   })
 
+  it('keeps the Escape that closes it from closing anything else', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { bubble } = renderTooltip()
+    const stopped: boolean[] = []
+    const onKey = (e: KeyboardEvent) => stopped.push(e.defaultPrevented)
+    window.addEventListener('keydown', onKey)
+
+    await user.hover(screen.getByRole('link'))
+    act(() => vi.advanceTimersByTime(300))
+    await user.keyboard('{Escape}{Escape}')
+    window.removeEventListener('keydown', onKey)
+    expect(bubble).toHaveAttribute('data-open', 'false')
+    expect(stopped).toEqual([true, false])
+  })
+
+  it('ignores touch', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { link, bubble } = renderTooltip()
+    await user.pointer({ keys: '[TouchA>]', target: link })
+    act(() => vi.advanceTimersByTime(300))
+    expect(bubble).toHaveAttribute('data-open', 'false')
+  })
+
   it('is hidden from screen readers, since the control already has the name', () => {
     const { bubble } = renderTooltip()
     expect(bubble).toHaveAttribute('aria-hidden', 'true')

@@ -1,0 +1,19 @@
+# One pull request per group every three months. Security fixes are separate: GitHub
+# opens those as soon as they are found, if they are turned on in the repo's settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: quarterly
+    groups:
+      npm:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: quarterly
+    groups:
+      actions:
+        patterns: ['*']

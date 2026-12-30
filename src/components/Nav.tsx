@@ -149,16 +149,18 @@ export default function Nav() {
           </div>
         </div>
 
-        <button
-          type="button"
-          className={cn('-mr-2 p-2 text-ink', home ? 'md:hidden' : 'lg:hidden')}
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        <Tooltip label={menuOpen ? 'Close menu' : 'Open menu'} align="end">
+          <button
+            type="button"
+            className={cn('-mr-2 p-2 text-ink', home ? 'md:hidden' : 'lg:hidden')}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </Tooltip>
       </nav>
 
       {menuOpen && (

@@ -53,7 +53,7 @@ describe('Home', () => {
     const grid = screen.getByTestId('name-grid-2d')
     expect(grid).toHaveAttribute('data-animated', 'false')
     for (const cell of grid.children) {
-      expect((cell as HTMLElement).style.transition).toBe('none')
+      expect((cell as HTMLElement).style.transitionProperty).toBe('none')
       expect((cell as HTMLElement).style.transitionDelay).toBe('')
     }
   })
@@ -82,6 +82,14 @@ describe('Home', () => {
     expect(control).toHaveAttribute('aria-pressed', 'true')
     await user.unhover(control)
     expect(control).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('keeps showing the graph when the hovering mouse clicks', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    await user.hover(nameControl())
+    await user.click(nameControl())
+    expect(nameControl()).toHaveAttribute('aria-pressed', 'true')
   })
 
   it.each([

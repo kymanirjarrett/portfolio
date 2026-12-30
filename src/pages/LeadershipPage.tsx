@@ -87,7 +87,8 @@ function Row({
 }) {
   return (
     <span data-row={from} className="mb-[0.1em] flex items-center gap-[0.18em] whitespace-nowrap">
-      {text}
+      {/* Spaces keep the words apart when the heading is read as one string. */}
+      {text}{' '}
       {photo && (
         <span
           data-pill
@@ -102,7 +103,7 @@ function Row({
           />
         </span>
       )}
-      {after}
+      {after}{' '}
     </span>
   )
 }
@@ -291,11 +292,8 @@ export default function LeadershipPage() {
         <dl className="mt-[clamp(4rem,9vw,9rem)] grid grid-cols-3 gap-[clamp(1rem,3vw,4rem)]">
           {NUMBERS.map(([number, label], i) => (
             <div key={number} data-speed={i * -0.05}>
-              <dt
-                data-count
-                className="font-display text-[clamp(3rem,1rem+8vw,9.5rem)] font-bold leading-[0.9] tracking-[-0.05em]"
-              >
-                {number}
+              <dt className="font-display text-[clamp(3rem,1rem+8vw,9.5rem)] font-bold leading-[0.9] tracking-[-0.05em]">
+                <span data-count>{number}</span>
               </dt>
               <dd className="mt-2.5 max-w-[22ch] max-md:text-small">{label}</dd>
             </div>

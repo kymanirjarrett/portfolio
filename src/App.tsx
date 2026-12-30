@@ -1,9 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, type ComponentType, type MutableRefObject } from 'react'
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  type ComponentType,
+  type MutableRefObject,
+} from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import { ReactLenis } from 'lenis/react'
 import Home from './pages/Home'
 import NotFoundPage from './pages/NotFoundPage'
+import ErrorBoundary from './components/ErrorBoundary'
 import Nav from './components/Nav'
 import PageTransition from './components/PageTransition'
 import WaterCursor from './components/WaterCursor'
@@ -34,6 +43,24 @@ export async function loadPage(path: string) {
 
 function PageLoader() {
   return <div className="min-h-screen bg-canvas" aria-busy="true" />
+}
+
+function LoadError() {
+  return (
+    <main id="main-content" className="with-rail min-h-screen bg-canvas pt-32">
+      <div className="px-gutter">
+        <h1 className="heading-display text-h3">This page didn't load</h1>
+        <p className="mt-4">
+          Check your connection, then{' '}
+          {/* A full load, since a file that failed once is not asked for again. */}
+          <a href="" className="link-inline">
+            try again
+          </a>
+          .
+        </p>
+      </div>
+    </main>
+  )
 }
 
 /**
@@ -77,21 +104,28 @@ function Pages() {
   // Opening a project is not a page change.
   const page = load[pathname] === loadProjects ? '/projects' : pathname
 
+  // A page that is already here must not wait inside Suspense: on the first visit React would
+  // build it a second time, and that fetches every lazy photo at once.
+  const here = !load[pathname] || load[pathname] === first.get
+  const Wait = here ? Fragment : Suspense
+
   return (
     <>
       <AnimatePresence mode="wait" initial={false}>
         <PageTransition key={page}>
-          <Suspense fallback={<PageLoader />}>
-            <Routes location={location}>
-              <Route path="/" element={<Home />} />
-              {Object.entries(load).map(([path, get]) => {
-                const Ready = get === first.get ? first.Page! : lazyPages.get(get)!
-                return <Route key={path} path={path} element={<Ready />} />
-              })}
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-            <FocusHeading navigated={navigated} />
-          </Suspense>
+          <ErrorBoundary fallback={<LoadError />}>
+            <Wait {...(!here && { fallback: <PageLoader /> })}>
+              <Routes location={location}>
+                <Route path="/" element={<Home />} />
+                {Object.entries(load).map(([path, get]) => {
+                  const Ready = get === first.get ? first.Page! : lazyPages.get(get)!
+                  return <Route key={path} path={path} element={<Ready />} />
+                })}
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+              <FocusHeading navigated={navigated} />
+            </Wait>
+          </ErrorBoundary>
         </PageTransition>
       </AnimatePresence>
       {/* Reading pages only: on the homepage the pointer already plays with the name. */}

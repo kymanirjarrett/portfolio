@@ -7,7 +7,7 @@ const OPENING = ['ubsa-classroom', 'kymani', 'caribbean-board', 'ra-staff']
 interface PhotoProps {
   src: string
   alt: string
-  className?: string
+  className: string
   /** Share of the scroll it drifts by. Further from 0 looks closer to you. */
   speed?: number
   /** How far it leans away from the pointer, in px. */
@@ -28,7 +28,7 @@ export function Photo({ src, alt, className, speed, lean, whole }: PhotoProps) {
       className={cn(
         'overflow-hidden rounded-[14px] shadow-[0_30px_50px_-30px_rgb(13_68_80/0.55)]',
         opening && 'pop-in',
-        className ?? 'relative'
+        className
       )}
       style={opening ? ({ '--delay': `${100 + turn * 110}ms` } as CSSProperties) : undefined}
     >
