@@ -175,6 +175,8 @@ test('a card opens into its project, and closes back onto the ribbon', async ({ 
 
   // The wheel moves the pictures, and they never run out.
   const column = sheet.locator('ul').last()
+  // The card has landed and handed over to the sheet.
+  await expect(page.locator('[data-in-flight]')).toHaveCount(0)
   const place = () => column.evaluate((el) => getComputedStyle(el).transform)
   await page.waitForTimeout(1500)
   const before = await place()

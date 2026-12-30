@@ -4,7 +4,6 @@ import { motion, useScroll, useTransform } from 'motion/react'
 import { projectPath, type Project } from '@/data/projects'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import StackTags from './StackTags'
-import StatusMarker from './StatusMarker'
 
 const actionClass =
   'font-display font-semibold text-accent underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent'
@@ -69,11 +68,6 @@ function ProjectRow({ project, from, headingLevel: Heading }: ProjectRowProps) {
           {project.title}
         </Heading>
         <p className="mt-3 font-display text-lead font-medium text-muted">{project.kind}</p>
-        {project.inDevelopment && (
-          <p className="mt-4">
-            <StatusMarker />
-          </p>
-        )}
       </div>
 
       <div className="col-span-12 lg:col-span-5">

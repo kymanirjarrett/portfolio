@@ -1,13 +1,22 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+} from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Project } from '@/data/projects'
 import { around, bend, BEND_GLSL, EYE, locate, project, strain } from '@/lib/ribbon'
 
 /*
- * Project cards on one bent strip that never ends. The opened card straightens
- * out into the sheet that ProjectSheet writes on, and its neighbours wait at the
- * edges. Nothing is drawn while nothing moves.
+ * Project cards on one bent strip that never ends. The opened card leaves a sheet
+ * of paper behind that ProjectSheet writes on, and drops into its place as the
+ * first picture there. The neighbours wait at the edges. The sheet's pictures are
+ * drawn here too, so they can bend as they scroll. Nothing is drawn while nothing
+ * moves.
  */
 
 /** Where a card's name is on the screen, in px, for the sheet's title to fly from. */
@@ -26,70 +35,165 @@ export interface RibbonView {
   frontName?: () => NameSpot
 }
 
+/** What PictureLoop tells the scene. */
+export interface Column {
+  /** How far the pictures still have to go, in px. */
+  gap: number
+  /** Draws them where they are now. */
+  draw?: () => void
+}
+
 const ASPECT = 1440 / 820
 const GAP = 0.045
+/** Corner radius of the cards, on a screen 2 units tall. */
+const CORNER = 0.05
 const OPEN_S = 0.85
 const CLOSE_S = 0.6
-/** The sheet's colour, and the sea that far cards fade into. */
+/** The sheet's colour. */
 export const PAPER = '#fffdf8'
-const SEA = '#8fd0df'
+/** Corner radius of the pictures on the sheet, in px. Matches `rounded-lg`. */
+const SHOT_CORNER = 8
+/** How far the pictures bow at full speed. */
+const BULGE = 0.26
 /** The cards arrive from this many places away. */
 const ARRIVE = 1.7
 
-const VERTEX = `
+const vertex = (shadow: boolean) => `
 uniform float half_, speed, open_, hover;
 uniform bool tall;
 uniform vec2 centre, card, flatAt, flatSize, touch;
 varying vec2 at;
-varying float depth, lean;
+varying vec3 normal_;
 ${BEND_GLSL}
-void main() {
-  at = uv;
-  vec2 local = position.xy;
-  vec3 bent = bend(centre + local * card, half_, speed, tall);
+vec3 place(vec2 local) {
+  vec3 p = bend(centre + local * card, half_, speed, tall);
   // Under the mouse the card swells towards it. The outline stays where it is.
-  vec2 rim = 1. - 4. * local * local, from = (uv - touch) * vec2(1.75, 1.);
-  bent.z += hover * .16 * smoothstep(0., .6, rim.x) * smoothstep(0., .6, rim.y) * exp(-dot(from, from) * 5.);
-  depth = bent.z;
-  lean = cos(3.14159 * bent.x / half_) * exp(-bent.x * bent.x / (half_ * half_));
+  vec2 rim = 1. - 4. * local * local, from = (local + .5 - touch) * vec2(1.75, 1.);
+  p.z += hover * .16 * smoothstep(0., .6, rim.x) * smoothstep(0., .6, rim.y) * exp(-dot(from, from) * 5.);
+  return p;
+}
+void main() {
+  vec2 local = position.xy * ${shadow ? '1.6' : '1.'};
+  at = local + .5;
+  vec3 bent = place(local);
+  normal_ = normalize(cross(place(local + vec2(.01, 0.)) - bent, place(local + vec2(0., .01)) - bent));
   vec3 flat_ = vec3(flatAt + local * flatSize, 0.);
   // The ribbon's wave stays in the edges until the very end.
   float wave = open_ * (1. - open_) * 4.;
   flat_.y += wave * .05 * sin(flat_.x * 2.4 + .6) * sign(local.y);
   flat_.z += wave * -.12 * sin(flat_.x * 1.7);
   vec3 p = mix(bent, flat_, open_);
+  ${shadow ? 'p += vec3(.02, -.1, -.1);' : ''}
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }`
 
-const FRAGMENT = `
-uniform sampler2D picture, label;
-uniform float open_, half_, whole;
-uniform vec2 centre, card, flatSize;
-uniform vec3 paper, sea;
+const EDGE = `
 varying vec2 at;
-varying float depth, lean;
-void main() {
+varying vec3 normal_;
+uniform float open_, corner;
+uniform vec2 card, flatSize;
+/** Distance to the card's edge, below 0 inside it. */
+float edge() {
   vec2 size = mix(card, flatSize, open_);
-  float r = .05;
-  vec2 q = abs(at - .5) * size - size * .5 + r;
-  float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
-  float aa = fwidth(d), alpha = 1. - smoothstep(-aa, aa, d);
-  if (alpha < .01) discard;
-  // Cropped to the card's shape, so it never stretches.
-  vec2 fit = min(vec2(size.x / size.y / 1.756, 1.), vec2(1., size.y / size.x * 1.756));
-  vec2 uv = (at - .5) * fit + .5;
-  // The picture drifts inside its frame as the card passes by.
-  float drift = clamp(centre.x / half_, -1.2, 1.2) * .03 * (1. - open_);
-  vec3 c = texture2D(picture, (uv - .5) * .93 + .5 + vec2(drift, 0.)).rgb;
-  vec4 name = texture2D(label, uv);
-  c = mix(c, name.rgb, name.a * (1. - smoothstep(0., .25, open_)));
-  c *= 1. + .07 * lean * (1. - open_);
-  c = mix(c, sea, clamp(-depth * .75, 0., .5) * (1. - open_));
-  c = mix(c, mix(sea, paper, whole), smoothstep(.2, .85, open_) * mix(.35, 1., whole));
-  gl_FragColor = vec4(c, alpha);
+  vec2 q = abs(at - .5) * size - size * .5 + corner;
+  return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - corner;
 }`
 
-/** The project's name and an arrow, drawn on a clear card so they bend with it. */
+const FACE = `
+uniform sampler2D picture, label;
+uniform float cover, alpha;
+uniform vec3 paper;
+${EDGE}
+void main() {
+  float d = edge(), aa = fwidth(d), inside = 1. - smoothstep(-aa, aa, d);
+  if (inside < .01) discard;
+  // Cropped to the card's shape, so it never stretches.
+  vec2 size = mix(card, flatSize, open_);
+  vec2 fit = min(vec2(size.x / size.y / 1.756, 1.), vec2(1., size.y / size.x * 1.756));
+  vec2 uv = (at - .5) * fit + .5;
+  vec3 c = texture2D(picture, uv).rgb;
+  vec4 name = texture2D(label, uv);
+  c = mix(c, name.rgb, name.a * (1. - smoothstep(0., .25, open_)));
+  // Darker where the card turns out of the light.
+  float light = smoothstep(.62, .9, dot(normalize(normal_), normalize(vec3(.3, .5, 1.))));
+  c *= mix(mix(.66, 1., light), 1., open_);
+  gl_FragColor = vec4(mix(c, paper, cover), alpha * inside);
+}`
+
+const SHADOW = `
+uniform float dark;
+${EDGE}
+void main() {
+  gl_FragColor = vec4(.07, .16, .19, 1.) * dark * (1. - smoothstep(-.14, .2, edge()));
+}`
+
+/** A picture on the sheet. While the column moves, it bows as one piece. */
+const SHOT_VERTEX = `
+uniform vec2 centre, size, screen;
+uniform float bulge;
+varying vec2 at;
+varying float slope;
+void main() {
+  at = uv;
+  vec2 p = centre + position.xy * size;
+  float t = clamp((p.y - screen.x) / screen.y, -1., 1.);
+  slope = bulge * t;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, bulge * (1. - t * t), 1.);
+}`
+const SHOT_FACE = `
+uniform sampler2D picture;
+uniform vec2 size, clip;
+uniform float alpha, corner;
+varying vec2 at;
+varying float slope;
+void main() {
+  if (gl_FragCoord.y < clip.x || gl_FragCoord.y > clip.y) discard;
+  vec2 q = abs(at - .5) * size - size * .5 + corner;
+  float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - corner, aa = fwidth(d);
+  vec3 c = texture2D(picture, at).rgb * (1. - .5 * abs(slope));
+  gl_FragColor = vec4(c, alpha * (1. - smoothstep(-aa, aa, d)));
+}`
+
+/** For shaders that move their own points and are drawn far to near (see renderOrder). */
+function makeMesh(
+  plane: THREE.PlaneGeometry,
+  vertexShader: string,
+  fragmentShader: string,
+  uniforms: Record<string, THREE.IUniform>
+) {
+  const mesh = new THREE.Mesh(
+    plane,
+    new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms,
+      transparent: true,
+      depthTest: false,
+      side: THREE.DoubleSide,
+    })
+  )
+  // three.js cannot tell whether it is in view.
+  mesh.frustumCulled = false
+  return mesh
+}
+
+const makeShot = (plane: THREE.PlaneGeometry) => {
+  const own = {
+    picture: { value: null as THREE.Texture | null },
+    centre: { value: new THREE.Vector2() },
+    size: { value: new THREE.Vector2() },
+    /** Middle and half height of the sheet. */
+    screen: { value: new THREE.Vector2(0, 1) },
+    /** The sheet's bottom and top, in pixels of the canvas. */
+    clip: { value: new THREE.Vector2() },
+    bulge: { value: 0 },
+    alpha: { value: 1 },
+    corner: { value: 0 },
+  }
+  return { mesh: makeMesh(plane, SHOT_VERTEX, SHOT_FACE, own), own }
+}
+
+/** The project's name, drawn on a clear card so they bend with it. */
 function drawLabel(name: string, big: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = 1440
@@ -108,21 +212,6 @@ function drawLabel(name: string, big: boolean) {
     ctx.fillStyle = '#fff'
     ctx.font = `600 ${font}px "Space Grotesk Variable", sans-serif`
     ctx.fillText(name, inset, 820 - inset)
-    const r = font * 0.62
-    const [x, y] = [1440 - inset - r, 820 - inset - font * 0.34]
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.strokeStyle = '#1F2A24'
-    ctx.lineWidth = r * 0.13
-    ctx.lineCap = ctx.lineJoin = 'round'
-    ctx.beginPath()
-    ctx.moveTo(x - r * 0.36, y)
-    ctx.lineTo(x + r * 0.36, y)
-    ctx.moveTo(x + r * 0.06, y - r * 0.3)
-    ctx.lineTo(x + r * 0.36, y)
-    ctx.lineTo(x + r * 0.06, y + r * 0.3)
-    ctx.stroke()
     texture.needsUpdate = true
   }
   draw()
@@ -135,13 +224,15 @@ interface SceneProps {
   /** Which project is open, or null. */
   open: number | null
   view: MutableRefObject<RibbonView>
+  /** The sheet's pictures, as they scroll. */
+  column: MutableRefObject<Column>
   /** Shows the ribbon, once `onLoad` has reported its pictures ready. */
   ready: boolean
   onLoad: () => void
   onPick: (project: number, name: NameSpot) => void
 }
 
-function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
+function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: SceneProps) {
   const { gl, size, invalidate, camera } = useThree()
   const half = size.width / size.height
   const tall = half < 0.9
@@ -174,45 +265,59 @@ function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
       tall: { value: tall },
       // The page mixes colours as they are written, and so does this.
       paper: { value: new THREE.Color(PAPER).convertLinearToSRGB() },
-      sea: { value: new THREE.Color(SEA).convertLinearToSRGB() },
     }
-    const cards = Array.from({ length: total }, (_, i) => {
+    function makeCard() {
       const own = {
-        picture: { value: pictures[i % count] },
-        label: { value: labels[i % count].texture },
+        picture: { value: pictures[0] },
+        label: { value: labels[0].texture as THREE.Texture },
         centre: { value: new THREE.Vector2() },
         card: { value: new THREE.Vector2() },
         flatAt: { value: new THREE.Vector2() },
         flatSize: { value: new THREE.Vector2(1, 1) },
         touch: { value: new THREE.Vector2(0.5, 0.5) },
         hover: { value: 0 },
-        /** 1 for the card that is the sheet, 0 for its neighbours. */
-        whole: { value: 0 },
+        corner: { value: CORNER },
+        /** How much of the picture the paper hides. */
+        cover: { value: 0 },
+        dark: { value: 0.4 },
+        alpha: { value: 1 },
       }
-      const mesh = new THREE.Mesh(
-        plane,
-        new THREE.ShaderMaterial({
-          vertexShader: VERTEX,
-          fragmentShader: FRAGMENT,
-          uniforms: { ...shared, ...own },
-          transparent: true,
-          // Drawn far to near instead (see renderOrder).
-          depthTest: false,
-          side: THREE.DoubleSide,
-        })
-      )
-      // The shader moves it, so three.js cannot tell whether it is in view.
-      mesh.frustumCulled = false
-      return { mesh, own }
+      const uniforms = { ...shared, ...own }
+      const mesh = makeMesh(plane, vertex(false), FACE, uniforms)
+      const shadow = makeMesh(plane, vertex(true), SHADOW, uniforms)
+      shadow.material.premultipliedAlpha = true
+      shadow.material.blendEquation = THREE.MaxEquation
+      return { mesh, shadow, own }
+    }
+    const cards = Array.from({ length: total }, (_, i) => {
+      const made = makeCard()
+      made.own.picture.value = pictures[i % count]
+      made.own.label.value = labels[i % count].texture
+      return made
     })
+    /** The opened card on its way to its place on the sheet, and back. */
+    const flyer = makeCard()
+    const shots: ReturnType<typeof makeShot>[] = []
+    const stage = new THREE.Group()
+    for (const { mesh, shadow } of [...cards, flyer]) stage.add(shadow, mesh)
     return {
       cards,
+      flyer,
       shared,
+      pictures,
+      labels,
+      stage,
+      shot(i: number) {
+        if (!shots[i]) stage.add((shots[i] = makeShot(plane)).mesh)
+        return shots[i]
+      },
+      shots,
       dispose() {
         plane.dispose()
         pictures.forEach((map) => map.dispose())
         labels.forEach((l) => l.texture.dispose())
-        cards.forEach(({ mesh }) => mesh.material.dispose())
+        for (const { material } of stage.children as THREE.Mesh<never, THREE.Material>[])
+          material.dispose()
       },
     }
   }, [projects, count, total, tall, onLoad, invalidate])
@@ -228,6 +333,9 @@ function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
     picked: open ?? 0,
     slide: open ?? 0,
     sheet: { x: 0, y: 0, width: 1, height: 1 },
+    /** The picture on the sheet that the card turns into, and whether it is the card's own. */
+    first: { x: 0, y: 0, width: 1, height: 1 },
+    same: true,
     hover: -1,
     last: 0,
   }).current
@@ -247,6 +355,48 @@ function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
     if (open === null) state.at = view.current.target - ARRIVE
     invalidate()
   }, [ready, open, state, view, invalidate])
+
+  // The pictures of the open project. The first one is on its card already.
+  const maps = useRef(new Map<string, THREE.Texture | 'loading' | 'failed'>())
+  useEffect(() => {
+    // They stay until the next project opens, since closing fades them out.
+    if (open === null) return
+    const own = maps.current
+    own.forEach((map) => typeof map !== 'string' && map.dispose())
+    own.clear()
+    own.set(projects[open].shots[0].src, strip.pictures[open])
+  }, [open, projects, strip])
+  useEffect(() => {
+    const own = maps.current
+    return () => own.forEach((map) => typeof map !== 'string' && map.dispose())
+  }, [])
+  /** Loads one picture. Until it is here, the page shows its own. */
+  const load = useCallback(
+    (src: string) => {
+      const own = maps.current
+      own.set(src, 'loading')
+      const image = new Image()
+      image.src = src
+      image.decode().then(
+        () => {
+          // The project may have been closed since.
+          if (own.get(src) !== 'loading') return
+          const map = new THREE.Texture(image)
+          map.anisotropy = 8
+          map.needsUpdate = true
+          own.set(src, map)
+          invalidate()
+        },
+        () => void own.set(src, 'failed')
+      )
+    },
+    [invalidate]
+  )
+  useEffect(() => {
+    const own = column.current
+    own.draw = () => invalidate()
+    return () => void (own.draw = undefined)
+  }, [column, invalidate])
 
   // Opened from outside, by a link or by stepping to the next project.
   useEffect(() => {
@@ -407,24 +557,72 @@ function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
     // Opens fast and settles slowly. Closes evenly.
     const flat = open !== null ? 1 - (1 - t) ** 4 : t * t * (3 - 2 * t)
 
-    const { shared, cards } = strip
+    const { shared, cards, flyer } = strip
     shared.half_.value = half
     shared.speed.value = speed * (1 - flat)
     shared.open_.value = flat
 
-    // The sheet's own box, so the card always lands exactly under it.
+    // Everything on the page is measured, so what is drawn always lands exactly on it.
     const canvas = gl.domElement.getBoundingClientRect()
-    const box = document.querySelector('[data-project-sheet]')?.getBoundingClientRect()
-    if (box) {
-      const unit = 2 / canvas.height
+    const unit = 2 / canvas.height
+    const measure = (box: DOMRect, bleed = 0) => ({
+      x: (box.left + box.width / 2 - canvas.left) * unit - half,
+      y: 1 - (box.top + box.height / 2 - canvas.top) * unit,
+      width: box.width * unit + bleed,
+      height: box.height * unit + bleed,
+    })
+    const page = document.querySelector<HTMLElement>('[data-project-sheet]')
+    const flying = t > 0 && t < 1
+    if (page) {
+      const box = page.getBoundingClientRect()
       // A sheet as wide as the screen has no round corners to show.
-      const bleed = box.width >= canvas.width ? 0.12 : 0
-      state.sheet = {
-        x: (box.left + box.width / 2 - canvas.left) * unit - half,
-        y: 1 - (box.top + box.height / 2 - canvas.top) * unit,
-        width: box.width * unit + bleed,
-        height: box.height * unit + bleed,
-      }
+      state.sheet = measure(box, box.width >= canvas.width ? 0.12 : 0)
+      // It lands as the first picture, and lifts off from the one nearest the middle.
+      const middle = canvas.top + canvas.height / 2
+      const [spot] = [...page.querySelectorAll(open === null ? 'img' : '[data-lands]')]
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .map((it) => ({ ...it, off: Math.abs(it.box.top + it.box.height / 2 - middle) }))
+        .sort((a, b) => a.off - b.off)
+      state.same = spot?.el.hasAttribute('data-lands') ?? true
+      if (spot && t < 1) state.first = measure(spot.box)
+      page.toggleAttribute('data-in-flight', t < 1 && state.same)
+      drawShots(page, box)
+    } else strip.shots.forEach(({ mesh }) => (mesh.visible = false))
+
+    function drawShots(page: HTMLElement, box: DOMRect) {
+      const images = [...page.querySelectorAll<HTMLImageElement>('[data-shot]')]
+      const screen = measure(box)
+      const { gap } = column.current
+      const ratio = gl.domElement.height / canvas.height
+      images.forEach((image, i) => {
+        const src = image.getAttribute('src')!
+        const map = maps.current.get(src)
+        const { mesh, own } = strip.shot(i)
+        const lands = image.hasAttribute('data-lands')
+        const drawn = map !== undefined && typeof map !== 'string'
+        mesh.visible =
+          drawn && (t === 1 || (open === null && !(lands && page.hasAttribute('data-in-flight'))))
+        // One at a time, and not while the card is still on its way.
+        if (map === undefined && t === 1 && ![...maps.current.values()].includes('loading'))
+          load(src)
+        if (!drawn) return
+        image.style.opacity = '0'
+        const spot = measure(image.getBoundingClientRect())
+        own.picture.value = map
+        own.centre.value.set(spot.x, spot.y)
+        own.size.value.set(spot.width, spot.height)
+        own.screen.value.set(screen.y, screen.height / 2)
+        own.clip.value.set((canvas.bottom - box.bottom) * ratio, (canvas.bottom - box.top) * ratio)
+        own.bulge.value = Math.sign(gap) * strain(gap) * BULGE
+        own.corner.value = SHOT_CORNER * unit
+        // They come in with the page's own fade, and go before the sheet folds up.
+        const entrance = image.closest('.enter-pictures')
+        const entered = entrance ? Number(getComputedStyle(entrance).opacity) : 1
+        own.alpha.value = entered * Math.max(0, 1 - (1 - t) * 3.7)
+        if (entered < 1) invalidate()
+        mesh.renderOrder = total + 1
+      })
+      strip.shots.slice(images.length).forEach(({ mesh }) => (mesh.visible = false))
     }
     const { sheet } = state
     const turn = around(state.picked - state.slide, total)
@@ -432,14 +630,18 @@ function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
       Math.abs(turn) < 0.0004 ? state.picked : state.slide + turn * (1 - 0.9 ** (dt * 60))
     let moving =
       state.at !== target || state.slide !== state.picked || (open === null ? t > 0 : t < 1)
-    cards.forEach(({ mesh, own }, i) => {
+    cards.forEach(({ mesh, shadow, own }, i) => {
       const along = around(i - state.at, total) * step
       if (tall) own.centre.value.set(0, -along)
       else own.centre.value.set(along, 0)
       own.card.value.copy(card)
       const from = around(i - state.slide, total)
       const beside = Math.min(1, Math.abs(from))
-      own.whole.value = 1 - beside
+      // Under the flying card there is only paper. The neighbours pale a little.
+      own.cover.value =
+        flying && i === state.picked
+          ? 1
+          : THREE.MathUtils.smoothstep(flat, 0.2, 0.85) * (1 - 0.4 * beside)
       const next = sheet.width / 2 + 0.03 + card.x / 2
       own.flatAt.value.set(
         sheet.x +
@@ -456,17 +658,35 @@ function Ribbon({ projects, open, view, ready, onLoad, onPick }: SceneProps) {
       moving ||= own.hover.value !== goal
       // Far cards first.
       mesh.renderOrder = flat > 0 ? total - Math.abs(from) : -around(i - state.at, total)
+      // On the ribbon the shadows fall behind every card, and on the way to the
+      // sheet the opened card's falls on its neighbours.
+      const over = flat > 0 && beside < 0.5
+      shadow.renderOrder = over ? mesh.renderOrder - 0.5 : -total
+      // Two shadows that meet do not add up to a darker one.
+      shadow.material.blending = over ? THREE.NormalBlending : THREE.CustomBlending
     })
+    flyer.mesh.visible = flyer.shadow.visible = flying
+    if (flying) {
+      const { own } = flyer
+      const { first } = state
+      const index = state.picked % count
+      own.picture.value = strip.pictures[index]
+      own.label.value = strip.labels[index].texture
+      own.centre.value.copy(cards[state.picked].own.centre.value)
+      own.card.value.copy(card)
+      own.flatAt.value.set(first.x, first.y)
+      own.flatSize.value.set(first.width, first.height)
+      own.corner.value = CORNER + (SHOT_CORNER * unit - CORNER) * flat
+      // Another picture changes into the card's own on the way.
+      own.alpha.value = state.same ? 1 : Math.min(1, (1 - t) * 4)
+      own.dark.value = 0.4 * (1 - flat) * own.alpha.value
+      flyer.shadow.renderOrder = total + 1
+      flyer.mesh.renderOrder = total + 2
+    }
     if (moving) invalidate()
   })
 
-  return (
-    <>
-      {strip.cards.map(({ mesh }, i) => (
-        <primitive key={i} object={mesh} />
-      ))}
-    </>
-  )
+  return <primitive object={strip.stage} />
 }
 
 export default function RibbonScene(props: SceneProps) {

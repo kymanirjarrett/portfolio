@@ -5,17 +5,17 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MutableRefObject,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { usePresence } from 'motion/react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import StackTags from '@/components/StackTags'
-import StatusMarker from '@/components/StatusMarker'
-import Tooltip from '@/components/Tooltip'
 import { projectPath, projects, type Project } from '@/data/projects'
 import { cn } from '@/lib/utils'
 import PictureLoop from './PictureLoop'
-import type { NameSpot } from './RibbonScene'
+import PourLink from './PourLink'
+import type { Column, NameSpot } from './RibbonScene'
 import RisingLines from './RisingLines'
 import TideButton from './TideButton'
 
@@ -34,15 +34,24 @@ interface ProjectSheetProps {
   from: { current: NameSpot | null }
   /** Finds that name again on the way back. */
   home: { current: () => NameSpot | null }
+  /** Tells the ribbon how the pictures scroll. */
+  column: MutableRefObject<Column>
 }
 
 /**
  * One project: what it is, how it works, and its pictures. The card that was
- * clicked straightens out into the paper behind it (see RibbonScene), and its
- * name flies up to become the title. Each project has its own address, so the
+ * clicked drops into place as the first picture and leaves the paper behind (see
+ * RibbonScene), and its name flies up to become the title. Each project has its own address, so the
  * back button closes it and a link can point straight at it.
  */
-export default function ProjectSheet({ project, animated, drawn, from, home }: ProjectSheetProps) {
+export default function ProjectSheet({
+  project,
+  animated,
+  drawn,
+  from,
+  home,
+  column,
+}: ProjectSheetProps) {
   const { id } = project
   const sheet = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -75,6 +84,8 @@ export default function ProjectSheet({ project, animated, drawn, from, home }: P
     const { name } = start
     from.current = null
     if (!name || !animated) return
+    // The ribbon takes this off once the card is in its place.
+    sheet.current!.setAttribute('data-in-flight', '')
     return fly(title.current!, name, {
       duration: 620,
       easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
@@ -173,11 +184,6 @@ export default function ProjectSheet({ project, animated, drawn, from, home }: P
               {project.shortTitle ?? project.title}
             </h1>
             <div data-fades>
-              {project.inDevelopment && (
-                <p className={cn('mt-4', enter)} style={delay(wait)}>
-                  <StatusMarker />
-                </p>
-              )}
               <RisingLines
                 text={project.description}
                 delay={enters ? wait : null}
@@ -185,26 +191,8 @@ export default function ProjectSheet({ project, animated, drawn, from, home }: P
               />
               {(project.liveUrl || project.repoUrl) && (
                 <div className={cn('mt-6 flex flex-wrap gap-3', enter)} style={delay(wait + 300)}>
-                  {project.liveUrl && (
-                    <a
-                      className="btn-primary"
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Website
-                    </a>
-                  )}
-                  {project.repoUrl && (
-                    <a
-                      className="btn-quiet"
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Source Code
-                    </a>
-                  )}
+                  {project.liveUrl && <PourLink href={project.liveUrl}>Website</PourLink>}
+                  {project.repoUrl && <PourLink href={project.repoUrl}>Source Code</PourLink>}
                 </div>
               )}
             </div>
@@ -224,14 +212,14 @@ export default function ProjectSheet({ project, animated, drawn, from, home }: P
             </div>
           </div>
         </div>
-        <div
+        <PictureLoop
           key={`${id}-pictures`}
-          data-fades
-          className={cn('min-h-0', enters && 'enter-pictures')}
-          style={delay(flies ? 180 : 60)}
-        >
-          <PictureLoop shots={project.shots} live={animated} area={sheet} />
-        </div>
+          shots={project.shots}
+          live={animated}
+          area={sheet}
+          column={drawn ? column : null}
+          entrance={!enters ? null : flies ? 'rest' : 'all'}
+        />
       </div>
 
       <div data-fades className="fixed right-4 top-4 z-10 lg:absolute lg:right-6 lg:top-6">
@@ -247,31 +235,25 @@ export default function ProjectSheet({ project, animated, drawn, from, home }: P
           const label = `${step < 0 ? 'Previous' : 'Next'}: ${next.shortTitle ?? next.title}`
           const Arrow = step < 0 ? ArrowLeft : ArrowRight
           return (
-            <Tooltip
+            <button
               key={step}
-              label={label}
-              align={step < 0 ? 'start' : 'end'}
+              type="button"
+              aria-label={label}
+              onClick={() => show(step)}
               className={cn(
-                'lg:!fixed lg:top-1/2 lg:w-[clamp(2.5rem,4.5vw,6rem)] lg:-translate-y-1/2 lg:justify-center',
+                'group grid size-11 place-items-center rounded-full text-ink ring-1 ring-ink/15 lg:fixed lg:top-1/2 lg:h-[70vh] lg:w-[clamp(2.5rem,4.5vw,6rem)] lg:-translate-y-1/2 lg:rounded-none lg:ring-0',
                 step < 0 ? 'lg:left-0' : 'lg:right-0'
               )}
             >
-              <button
-                type="button"
-                aria-label={label}
-                onClick={() => show(step)}
-                className="group grid size-11 place-items-center rounded-full text-ink ring-1 ring-ink/15 lg:h-[70vh] lg:w-full lg:rounded-none lg:ring-0"
-              >
-                <Arrow
-                  size={20}
-                  aria-hidden
-                  className={cn(
-                    'transition-transform duration-300 ease-out-expo',
-                    step < 0 ? 'group-hover:-translate-x-1' : 'group-hover:translate-x-1'
-                  )}
-                />
-              </button>
-            </Tooltip>
+              <Arrow
+                size={20}
+                aria-hidden
+                className={cn(
+                  'transition-transform duration-300 ease-out-expo',
+                  step < 0 ? 'group-hover:-translate-x-1' : 'group-hover:translate-x-1'
+                )}
+              />
+            </button>
           )
         })}
       </div>

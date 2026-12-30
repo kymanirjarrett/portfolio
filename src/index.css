@@ -127,9 +127,28 @@
     animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
   }
 
-  /* Projects: the sea from the beach, in colour only. Mostly water, sand at the foot. */
-  .from-beach {
-    background: linear-gradient(#7ccadd, #97d5e2 45%, #c6e8e8 76%, #ece9db 90%, var(--canvas));
+  /* The sea moves from page to page, and so does how much of it there is. The homepage
+     has it on top. Experience: a pool behind the spiral. */
+  .sea-behind {
+    background: radial-gradient(58% 62% at 50% 54%, #b5dfeb, #d3ebee 45%, transparent);
+  }
+  /* Leadership: a strip of water down the right side. */
+  .sea-beside {
+    background: linear-gradient(to left, #d8edf0, transparent 38%);
+  }
+  @media (min-width: 1024px) {
+    /* Here the margin keeps the text off the deepest part. */
+    .sea-beside {
+      background: linear-gradient(to left, #a9daec, #d8edf0 16%, transparent 38%);
+    }
+  }
+  /* Projects: sand above, and the sea from the middle down. The homepage turned over. */
+  .sea-below {
+    background: linear-gradient(var(--canvas) 30%, #cfe9ec 58%, #8fd0e2);
+  }
+  /* The first picture on a project's sheet hides while its card is on the way. */
+  [data-in-flight] [data-lands] {
+    visibility: hidden;
   }
   /* On upright screens the cards fill the height, and fade out under the text. */
   @media (max-aspect-ratio: 9/10) {
@@ -210,8 +229,47 @@
     @apply inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-display font-semibold text-canvas transition-[transform,background-color] duration-200 ease-out-expo hover:bg-[#0b5a42] active:scale-[0.97];
   }
 
-  .btn-quiet {
-    @apply inline-flex items-center gap-2 rounded-full border border-ink/25 px-5 py-2.5 font-display font-medium text-ink transition-[transform,background-color,border-color] duration-200 ease-out-expo hover:border-ink/50 hover:bg-ink/5 active:scale-[0.97];
+  /* A pill that fills with water (PourLink). `i` is the water, `b` undoes its motion so
+     the light label inside it stays exactly over the dark one. */
+  .pour {
+    @apply relative flex h-12 items-center overflow-hidden rounded-full bg-ink/[0.07] px-6 font-display font-medium text-ink no-underline transition-transform duration-200 ease-out-expo active:scale-[0.97];
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pour :is(i, b, u) {
+    position: absolute;
+    font-style: normal;
+    font-weight: inherit;
+    text-decoration: none;
+  }
+  .pour i {
+    left: -10%;
+    top: 100%;
+    width: 120%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 42%;
+    background: #1c7f9b;
+  }
+  .pour b {
+    inset: 0;
+  }
+  .pour :is(i, b) {
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .pour i {
+    transform: translateY(0) rotate(0);
+  }
+  .pour b {
+    transform: rotate(0) translateY(0);
+  }
+  .pour u {
+    @apply -top-12 left-[8.333%] flex h-12 w-[83.333%] items-center justify-center text-canvas;
+  }
+  .pour:is(:hover, :focus-visible) i {
+    transform: translateY(-5.25rem) rotate(90deg);
+  }
+  .pour:is(:hover, :focus-visible) b {
+    transform: rotate(-90deg) translateY(5.25rem);
   }
 
   .link-inline {

@@ -12,7 +12,7 @@ import { useIsPresent } from 'motion/react'
 import { projectPath, type Project } from '@/data/projects'
 import { around } from '@/lib/ribbon'
 import { cn } from '@/lib/utils'
-import type { NameSpot, RibbonView } from './RibbonScene'
+import type { Column, NameSpot, RibbonView } from './RibbonScene'
 
 const RibbonScene = lazy(() => import('./RibbonScene'))
 
@@ -27,16 +27,25 @@ interface ProjectRibbonProps {
   from: MutableRefObject<NameSpot | null>
   /** Set to find where that name will be once the card is back on the ribbon. */
   home: MutableRefObject<() => NameSpot | null>
+  /** The sheet's pictures, which the ribbon draws. */
+  column: MutableRefObject<Column>
   /** The ribbon can be seen, so the opened card can be the sheet's paper. */
   onDrawn: () => void
 }
 
 /**
- * Projects as cards on a bent ribbon over the colours of the sea. The wheel, a
+ * Projects as cards on a bent ribbon, with sand above it and the sea below. The wheel, a
  * drag, and the arrow keys move it. A click on a card opens it, and Enter opens
  * the one in front (see ProjectSheet).
  */
-export default function ProjectRibbon({ projects, open, from, home, onDrawn }: ProjectRibbonProps) {
+export default function ProjectRibbon({
+  projects,
+  open,
+  from,
+  home,
+  column,
+  onDrawn,
+}: ProjectRibbonProps) {
   const opened = open ? projects.indexOf(open) : null
   const page = useRef<HTMLDivElement>(null)
   const view = useRef<RibbonView>({ target: opened ?? last })
@@ -108,14 +117,16 @@ export default function ProjectRibbon({ projects, open, from, home, onDrawn }: P
       ref={page}
       data-testid="project-ribbon"
       data-ready={ready || undefined}
-      className="from-beach relative h-[100svh] overflow-hidden"
+      className="relative h-[100svh] overflow-hidden"
     >
+      <div aria-hidden="true" className="sea-below enter-fade absolute inset-0" />
       <div className={cn('absolute inset-0', !open && 'below-intro')}>
         <Suspense fallback={null}>
           <RibbonScene
             projects={projects}
             open={opened}
             view={view}
+            column={column}
             ready={ready}
             onLoad={onLoad}
             onPick={onPick}

@@ -31,6 +31,6 @@ flowchart LR
 
 - `/` says hello
 - `/experience` is my education and internships, on a spiral of postcards
-- `/projects` is what I've built, on a ribbon of cards over the sea
+- `/projects` is what I've built, on a ribbon of cards between the sand and the sea
 - `/projects/<name>` opens one of them: what it is, how it works, and its pictures
 - `/leadership` is what I do outside of code

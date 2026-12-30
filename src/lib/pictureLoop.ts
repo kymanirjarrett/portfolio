@@ -13,8 +13,12 @@ export const glide = (at: number, target: number, dt: number) =>
 /** How far to slide the column up. It jumps back by one full round, which looks the same. */
 export const wrap = (scrolled: number, round: number) => ((scrolled % round) + round) % round
 
-/** Where a picture is on its way through the screen: 1 below, 0 in the middle, -1 above. */
-export function passing(top: number, height: number, screen: number) {
-  const at = (top + height / 2 - screen / 2) / ((screen + height) / 2)
-  return Math.max(-1, Math.min(1, at))
+/**
+ * The progress ring, as an SVG dash pattern for a circle of length 1. One round of
+ * pictures draws the circle, and the next one runs it out again from its start, so
+ * it never jumps.
+ */
+export function ringDash(scrolled: number, round: number) {
+  const done = wrap(scrolled, round) / round
+  return Math.floor(scrolled / round) % 2 === 0 ? `${done} 1` : `0 ${done} ${1 - done} 1`
 }

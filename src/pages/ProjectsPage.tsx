@@ -5,7 +5,7 @@ import ProjectList from '@/components/ProjectList'
 import { PageHeader } from '@/components/PageLayout'
 import ProjectRibbon from '@/components/projects/ProjectRibbon'
 import ProjectSheet from '@/components/projects/ProjectSheet'
-import type { NameSpot } from '@/components/projects/RibbonScene'
+import type { Column, NameSpot } from '@/components/projects/RibbonScene'
 import { projectPath, projects } from '@/data/projects'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
@@ -24,11 +24,19 @@ export default function ProjectsPage() {
   const onDrawn = useCallback(() => setDrawn(true), [])
   const from = useRef<NameSpot | null>(null)
   const home = useRef<() => NameSpot | null>(() => null)
+  const column = useRef<Column>({ gap: 0 })
 
   return (
     <main id="main-content">
       {ribbon ? (
-        <ProjectRibbon projects={projects} open={open} from={from} home={home} onDrawn={onDrawn} />
+        <ProjectRibbon
+          projects={projects}
+          open={open}
+          from={from}
+          home={home}
+          column={column}
+          onDrawn={onDrawn}
+        />
       ) : (
         // This list is also the prerendered page. It waits, so most visitors go
         // straight to the ribbon, but it still shows up if the ribbon is slow.
@@ -50,6 +58,7 @@ export default function ProjectsPage() {
             drawn={ribbon && drawn}
             from={from}
             home={home}
+            column={column}
           />
         )}
       </AnimatePresence>

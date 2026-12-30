@@ -1,11 +1,12 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react'
 import type { Shot } from '@/data/projects'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { glide, passing, wrap } from '@/lib/pictureLoop'
+import { glide, ringDash, wrap } from '@/lib/pictureLoop'
 import { cn } from '@/lib/utils'
+import type { Column } from './RibbonScene'
 
-/** Space between pictures, in px. Matches the `pb-6` below. */
-const GAP = 24
+/** Rounds of pictures in the column. Three also fill a tall, narrow screen. */
+const ROUNDS = [0, 1, 2]
 
 interface PictureLoopProps {
   shots: Shot[]
@@ -13,11 +14,19 @@ interface PictureLoopProps {
   live: boolean
   /** Scrolling anywhere in here moves the pictures. */
   area: RefObject<HTMLElement>
+  /** Set when the ribbon draws the pictures, so they can bend. See RibbonScene. */
+  column: MutableRefObject<Column> | null
+  /** Which pictures slide in: all of them, or the rest while a card lands as the first. */
+  entrance: 'all' | 'rest' | null
 }
 
-/** A project's pictures. On large screens they scroll without end, and drift in their frames. */
-export default function PictureLoop({ shots, live, area }: PictureLoopProps) {
+/**
+ * A project's pictures, whole and in their own shapes. On large screens they
+ * scroll without end, and a ring shows how far round they are.
+ */
+export default function PictureLoop({ shots, live, area, column, entrance }: PictureLoopProps) {
   const ref = useRef<HTMLUListElement>(null)
+  const ring = useRef<SVGCircleElement>(null)
   // One picture has nothing to loop with.
   const large = useMediaQuery('(min-width: 1024px)')
   const loops = live && large && shots.length > 1
@@ -27,32 +36,27 @@ export default function PictureLoop({ shots, live, area }: PictureLoopProps) {
     const track = ref.current!
     const screen = track.parentElement!
     const sheet = area.current!
+    const drawn = column?.current
     const items = [...track.children] as HTMLElement[]
-    const pictures = items.map((item) => item.querySelector('img')!)
-    // Starts with a gap above the first picture.
-    let target = -GAP
-    let at = target
+    let target = 0
+    let at = 0
     let last = performance.now()
     let frame = requestAnimationFrame(draw)
 
     function draw(now: number) {
       const dt = Math.min((now - last) / 1000, 0.1)
       last = now
-      const before = at
       at = glide(at, target, dt)
       const settled = Math.abs(target - at) < 0.1
       if (settled) at = target
-      // Tilts back with speed, like a strip of film being pulled.
-      const tilt = settled || !dt ? 0 : Math.tanh((at - before) / dt / 2600) * 9
 
-      const height = items[0].offsetHeight
-      const slide = wrap(at, shots.length * height)
-      track.style.transform = `translate3d(0, ${-slide}px, 0)`
-      items.forEach((item, i) => {
-        const p = passing(i * height - slide, height - GAP, screen.clientHeight)
-        item.style.transform = `perspective(1100px) rotateX(${tilt.toFixed(3)}deg)`
-        pictures[i].style.transform = `translate3d(0, ${(p * -5).toFixed(3)}%, 0) scale(1.12)`
-      })
+      const round = items[shots.length].offsetTop - items[0].offsetTop
+      track.style.transform = `translate3d(0, ${-wrap(at, round)}px, 0)`
+      ring.current!.style.strokeDasharray = ringDash(at, round)
+      if (drawn) {
+        drawn.gap = target - at
+        drawn.draw?.()
+      }
       frame = settled ? 0 : requestAnimationFrame(draw)
     }
     function move(by: number) {
@@ -106,32 +110,72 @@ export default function PictureLoop({ shots, live, area }: PictureLoopProps) {
       screen.removeEventListener('pointermove', onMove)
       screen.removeEventListener('pointerup', onUp)
       screen.removeEventListener('pointercancel', onUp)
-      for (const el of [track, ...items, ...pictures]) el.style.transform = ''
+      track.style.transform = ''
+      if (drawn) drawn.gap = 0
     }
-  }, [loops, shots, area])
+  }, [loops, shots, area, column])
 
-  const picture = ({ src, alt }: Shot, copy: boolean) => (
-    <li key={src + copy} aria-hidden={copy || undefined} className="pb-6">
-      <div className="aspect-[1440/820] overflow-hidden rounded-lg bg-ink/5">
-        <img src={src} alt={copy ? '' : alt} draggable={false} className="size-full object-cover" />
-      </div>
-    </li>
-  )
+  const slides = 'enter-pictures [--delay:60ms]'
   return (
     <div
+      data-fades
       className={cn(
-        'lg:h-full lg:select-none',
+        'min-h-0 lg:h-full lg:select-none',
         loops
           ? 'touch-none overflow-hidden'
           : shots.length > 1
-            ? !live && 'lg:overflow-y-auto lg:pt-6'
-            : 'lg:flex lg:items-center'
+            ? !live && 'lg:overflow-y-auto'
+            : 'lg:flex lg:items-center',
+        entrance === 'all' && slides
       )}
     >
-      <ul ref={ref} className="w-full">
-        {shots.map((shot) => picture(shot, false))}
-        {loops && shots.map((shot) => picture(shot, true))}
+      <ul
+        ref={ref}
+        className={cn('relative w-full', shots.length > 1 && 'lg:pt-[clamp(1.5rem,2.6vw,3rem)]')}
+      >
+        {(loops ? ROUNDS : [0]).map((round) =>
+          shots.map(({ src, alt, size: [width, height] }, i) => (
+            <li
+              key={src + round}
+              aria-hidden={round > 0 || undefined}
+              className={cn(
+                shots.length > 1 && 'pb-10 lg:pb-[4.5rem]',
+                entrance === 'rest' && i + round > 0 && slides
+              )}
+            >
+              <img
+                src={src}
+                alt={round ? '' : alt}
+                width={width}
+                height={height}
+                draggable={false}
+                data-lands={i === 0 || undefined}
+                data-shot={(loops && column !== null) || undefined}
+                className="h-auto w-full rounded-lg"
+              />
+            </li>
+          ))
+        )}
       </ul>
+      {loops && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 36 36"
+          className="absolute bottom-6 right-8 size-8 -rotate-90 fill-none"
+        >
+          <circle cx="18" cy="18" r="16" className="stroke-ink/10" strokeWidth="2.5" />
+          <circle
+            ref={ring}
+            cx="18"
+            cy="18"
+            r="16"
+            pathLength="1"
+            strokeDasharray="0 1"
+            className="stroke-ink"
+            strokeWidth="2.5"
+          />
+        </svg>
+      )}
     </div>
   )
 }
