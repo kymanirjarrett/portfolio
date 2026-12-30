@@ -55,7 +55,7 @@ function trunkGeometry() {
     front.crossVectors(side, t).normalize()
     // Old leaf scars: each ring flares, then steps back in.
     const ring = (s * 40 + 0.18 * Math.sin(s * 31)) % 1
-    const radius = (0.2 + 0.17 * Math.exp(-s * 9) - 0.055 * s) * (1 + 0.075 * ring ** 3)
+    const radius = (0.3 + 0.255 * Math.exp(-s * 9) - 0.0825 * s) * (1 + 0.075 * ring ** 3)
     for (let j = 0; j <= ROUND; j++) {
       const a = (j / ROUND) * Math.PI * 2
       const r = radius * (1 + 0.025 * Math.sin(a * 3 + s * 9) + 0.015 * Math.sin(a * 7 - s * 23))
@@ -386,9 +386,9 @@ export function createPalm(sun: THREE.Vector3, light: boolean) {
     g.computeVertexNormals()
     g.rotateZ((rand() - 0.5) * 0.7)
     g.translate(
-      CROWN.x + Math.cos(a) * (0.29 + low * 0.05),
+      CROWN.x + Math.cos(a) * (0.36 + low * 0.05),
       CROWN.y - 0.4 - low * 0.24,
-      CROWN.z + Math.sin(a) * 0.29
+      CROWN.z + Math.sin(a) * 0.36
     )
     nuts.push([g, new THREE.Color(['#8a9a3a', '#a58a3c', '#7d6a35'][i % 3])])
   }
