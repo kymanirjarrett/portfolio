@@ -30,7 +30,10 @@ export default function Tooltip({ label, children, align = 'center', className }
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      // Closes only the tooltip, not the project sheet around it.
+      e.preventDefault()
+      setOpen(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
