@@ -108,9 +108,9 @@
   .enter-fallback {
     animation: enter-fade 600ms ease-out 1500ms backwards;
   }
-  /* Leadership: the page opens outwards, like a ripple. */
-  .enter-ripple {
-    animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
+  /* Leadership: the first photos pop in one after the other. */
+  .pop-in {
+    animation: pop-in 480ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--delay, 0ms) backwards;
   }
 
   /* The sea moves from page to page, and so does how much of it there is. The homepage
@@ -321,12 +321,11 @@
     transform: translateX(-24px);
   }
 }
-@keyframes enter-ripple {
+/* `scale` on its own, because the scroll code owns `transform`. */
+@keyframes pop-in {
   from {
-    clip-path: circle(0 at 22% 30vh);
-  }
-  to {
-    clip-path: circle(150vmax at 22% 30vh);
+    opacity: 0;
+    scale: 0.5;
   }
 }
 @keyframes enter-pictures {
