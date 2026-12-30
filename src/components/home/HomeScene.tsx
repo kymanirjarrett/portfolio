@@ -18,6 +18,8 @@ const HALF = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
 const TILT = THREE.MathUtils.degToRad(11)
 /** How far the trunk leans toward the cursor. */
 const LEAN = 0.5
+/** How far over the palm starts before it swings upright on arrival. */
+const ARRIVE = 1.5
 
 interface HomeSceneProps {
   /** On screen and the tab visible. When false the render loop stops. */
@@ -27,7 +29,7 @@ interface HomeSceneProps {
   graph: boolean
   /** Phones get a lighter tree and a smaller shadow. */
   phone: boolean
-  /** Called once the scene is on screen. */
+  /** Called once the scene has drawn, so it can be shown without a blank frame. */
   onReady: () => void
 }
 
@@ -54,7 +56,8 @@ export default function HomeScene({ active, reduced, graph, phone, onReady }: Ho
         <Sun size={phone ? 1024 : 2048} />
         <Palm reduced={reduced} light={phone} />
         <Sand />
-        <NameBlocks graph={graph} reduced={reduced} onReady={onReady} />
+        <NameBlocks graph={graph} reduced={reduced} />
+        <FirstFrame onDrawn={onReady} />
       </PerformanceMonitor>
     </Canvas>
   )
@@ -77,6 +80,17 @@ function Frame() {
     camera.updateMatrixWorld()
   }, [camera, width, height])
 
+  return null
+}
+
+/** The first frame builds every shader and can stall, so the second one counts. */
+function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
+  const frames = useRef(0)
+  useFrame(({ invalidate }) => {
+    if (frames.current > 1) return
+    if (++frames.current === 2) onDrawn()
+    else invalidate()
+  })
   return null
 }
 
@@ -106,6 +120,7 @@ function Palm({ reduced, light }: { reduced: boolean; light: boolean }) {
   useEffect(() => () => palm.dispose(), [palm])
   const pointer = useRef(0)
   const lean = useRef(0)
+  const age = useRef(0)
 
   useEffect(() => {
     if (reduced) return
@@ -116,21 +131,22 @@ function Palm({ reduced, light }: { reduced: boolean; light: boolean }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [reduced])
 
-  useFrame(({ camera, clock }, delta) => {
+  useFrame(({ camera }, delta) => {
     palm.aim(camera)
     const { time, bend, calm } = palm.uniforms
     calm.value = reduced ? 0.4 : 1
     if (reduced) return
-    const t = clock.elapsedTime
+    // Counted in short steps, so a stall or a hidden tab never makes the tree jump.
+    const dt = Math.min(delta, 1 / 30)
+    const t = (age.current += dt)
     time.value = t
-    lean.current = THREE.MathUtils.damp(
-      lean.current,
-      pointer.current * LEAN,
-      1.7,
-      Math.min(delta, 0.1)
-    )
+    lean.current = THREE.MathUtils.damp(lean.current, pointer.current * LEAN, 1.7, dt)
     // Slow gusts bend the trunk.
-    bend.value = 0.27 * Math.sin(t * 0.62) + 0.1 * Math.sin(t * 1.27) + lean.current
+    bend.value =
+      0.27 * Math.sin(t * 0.62) +
+      0.1 * Math.sin(t * 1.27) +
+      lean.current +
+      ARRIVE * Math.exp(-2.6 * t) * Math.cos(2.4 * t)
   })
 
   return <primitive object={palm.group} position-x={-0.25} />

@@ -17,6 +17,10 @@ const STIFFNESS = 170
 const DAMPING = 20
 const STAGGER_S = 0.3
 
+// On arrival the columns rise out of the sand, left to right.
+const RISE_S = 0.7
+const RISE_STAGGER_S = 0.6
+
 // The grid leans back in the sand, in front of the palm.
 const CELL = 0.292 // size of a cell in the scene
 const LEAN = THREE.MathUtils.degToRad(38)
@@ -24,11 +28,9 @@ const LEAN = THREE.MathUtils.degToRad(38)
 interface NameBlocksProps {
   graph: boolean
   reduced: boolean
-  /** Called once the blocks are on screen. */
-  onReady: () => void
 }
 
-export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps) {
+export default function NameBlocks({ graph, reduced }: NameBlocksProps) {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const cells = useMemo(() => buildCells(), [])
   const geometry = useMemo(() => new RoundedBoxGeometry(BLOCK, 1, BLOCK, 3, 0.1), [])
@@ -42,6 +44,7 @@ export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps)
     start: new Float32Array(GRID_COLS),
     target: 0,
     settled: false,
+    age: reduced ? Infinity : 0,
   })
 
   const colors = useMemo(() => {
@@ -49,8 +52,6 @@ export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps)
     const graphColors = cells.map((c) => new THREE.Color(LEVEL_COLORS[c.level]))
     return { rest, graph: graphColors }
   }, [cells])
-
-  useEffect(onReady, [onReady])
 
   const clock = useThree((s) => s.clock)
   useEffect(() => {
@@ -77,12 +78,14 @@ export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps)
   function writeInstances() {
     const m = mesh.current
     if (!m) return
-    const { x } = sim.current
+    const { x, age } = sim.current
     for (let i = 0; i < CELL_COUNT; i++) {
       const cell = cells[i]
       const p = x[cell.col]
       const restH = cell.name ? NAME_H : EMPTY_H
-      const h = Math.max(0.04, restH + (LEVEL_H[cell.level] - restH) * p)
+      const wait = (cell.col / (GRID_COLS - 1)) * RISE_STAGGER_S
+      const risen = 1 - (1 - THREE.MathUtils.clamp((age - wait) / RISE_S, 0, 1)) ** 3
+      const h = Math.max(0.04, restH + (LEVEL_H[cell.level] - restH) * p) * Math.max(risen, 0.01)
       pos.set(cell.col - (GRID_COLS - 1) / 2, h / 2, cell.row - (GRID_ROWS - 1) / 2)
       scale.set(1, h, 1)
       matrix.compose(pos, quat, scale)
@@ -101,7 +104,8 @@ export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps)
     if (s.settled) return
     const dt = Math.min(delta, 1 / 30)
     const now = state.clock.getElapsedTime()
-    let moving = false
+    s.age += dt
+    let moving = s.age < RISE_S + RISE_STAGGER_S
     for (let col = 0; col < GRID_COLS; col++) {
       if (now < s.start[col]) {
         moving = true
