@@ -352,8 +352,8 @@ export default function LeadershipPage() {
           <div className="col-span-12 md:col-span-5 md:self-center">
             <h3 className="heading-card">And the ones in between</h3>
             <p className="mt-4 max-w-[44ch]">
-              Wild 'N Out. UBSA Week. Battle of the Sexes. Movie nights. These are smaller, and they
-              come around far more often.
+              Wild 'N Out. UBSA Week. Battle of the Sexes. Hot Takes. Movie nights. These are
+              smaller, and they come around far more often.
             </p>
             <p className="mt-4 max-w-[44ch]">
               They matter just as much. A student can come alone on a weeknight, laugh for two
