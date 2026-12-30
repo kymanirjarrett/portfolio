@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'url'
+import vercel from './vercel.json'
 
 export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
@@ -8,6 +9,10 @@ export default defineConfig(({ isSsrBuild }) => ({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+  },
+  // The same headers as the live site, so the browser tests catch a policy that blocks something.
+  preview: {
+    headers: Object.fromEntries(vercel.headers[0].headers.map(({ key, value }) => [key, value])),
   },
   build: {
     target: 'esnext',
