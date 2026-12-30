@@ -10,6 +10,13 @@ updates:
       npm:
         patterns: ['*']
         update-types: [minor, patch]
+      # Big versions of these only install together.
+      vite:
+        patterns: [vite, '@vitejs/*']
+      eslint:
+        patterns: [eslint, '@eslint/*', 'eslint-plugin-*']
+      fonts:
+        patterns: ['@fontsource-variable/*']
     ignore:
       # These only install as a set (React 19 with fiber 9 and drei 10), so they are upgraded by hand.
       - dependency-name: react

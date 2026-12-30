@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'url'
-import vercel from './vercel.json'
+import vercel from './vercel.json' with { type: 'json' }
 
 export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
@@ -16,15 +16,20 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   build: {
     target: 'esnext',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // three.js is deliberately left out of manualChunks. Naming it here made
+        // three.js is deliberately left out of the groups. Naming it here made
         // Vite preload it from index.html, defeating the lazy import of the
-        // scenes. Left alone, Rollup keeps it in the lazy chunks.
+        // scenes. Left alone, it stays in the lazy chunks.
         // The prerender build leaves packages out, so it has nothing to group.
-        manualChunks: isSsrBuild
-          ? undefined
-          : { 'react-vendor': ['react', 'react-dom', 'react-router-dom'] },
+        codeSplitting: isSsrBuild || {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+            },
+          ],
+        },
       },
     },
   },
