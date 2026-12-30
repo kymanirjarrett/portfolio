@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { OPENING, photo } from './photos'
 
 interface PhotoProps {
   src: string
@@ -9,27 +10,30 @@ interface PhotoProps {
   speed?: number
   /** How far it leans away from the pointer, in px. */
   lean?: number
-  eager?: boolean
   /** Shows the entire photo. It then can't slide inside its frame. */
   whole?: boolean
 }
 
 /** A photo a little taller than its frame, so it can slide inside it. */
-export function Photo({ src, alt, className, speed, lean, eager, whole }: PhotoProps) {
+export function Photo({ src, alt, className, speed, lean, whole }: PhotoProps) {
+  const turn = OPENING.indexOf(src)
+  const opening = turn >= 0
   return (
     <figure
       data-frame={whole ? undefined : ''}
       data-speed={speed}
       data-lean={lean}
       className={cn(
-        'overflow-hidden rounded-[14px] shadow-[0_30px_50px_-30px_rgb(13_68_80/0.55)]',
+        'overflow-hidden rounded-[14px] bg-[#cfe9ec] shadow-[0_30px_50px_-30px_rgb(13_68_80/0.55)]',
+        opening && 'pop-in',
         className
       )}
+      style={opening ? ({ '--delay': `${100 + turn * 110}ms` } as CSSProperties) : undefined}
     >
       <img
-        src={`/leadership/${src}.webp`}
+        {...photo(src)}
         alt={alt}
-        loading={eager ? 'eager' : 'lazy'}
+        loading={opening ? 'eager' : 'lazy'}
         decoding="async"
         className={cn(
           'absolute left-0 w-full max-w-none object-cover',

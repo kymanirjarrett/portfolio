@@ -16,6 +16,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Nav from './components/Nav'
 import PageTransition from './components/PageTransition'
 import WaterCursor from './components/WaterCursor'
+import { fetchOpening } from './components/leadership/photos'
 import { CommandMenuProvider } from './contexts/CommandMenuContext'
 import { notFound, pages } from './data/pages'
 import { projectPath, projects } from './data/projects'
@@ -95,6 +96,7 @@ function Pages() {
   // Fetch the next page while the current one plays out.
   useEffect(() => {
     load[pathname]?.().catch(() => {})
+    if (pathname === '/leadership') fetchOpening()
   }, [pathname])
 
   useEffect(() => {

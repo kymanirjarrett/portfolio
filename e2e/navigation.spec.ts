@@ -278,13 +278,37 @@ for (const { file, path, shows } of [
   })
 }
 
-test('leadership photos further down wait until they are needed', async ({ page }) => {
+test('leadership photos further down load after the first screen, without scrolling', async ({
+  page,
+}) => {
+  // Hold back one photo of the first screen. The rest of the page must wait for it.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/leadership/kymani*', async (route) => {
+    await held
+    await route.continue()
+  })
   const photos = new Set<string>()
   page.on('request', (r) => r.url().includes('/leadership/') && photos.add(r.url()))
-  await page.goto('/leadership', { waitUntil: 'networkidle' })
-  expect(photos.size).toBeGreaterThan(0)
-  expect([...photos].filter((url) => /ubsa-night|flyer/.test(url))).toEqual([])
-  expect(photos.size).toBeLessThan(12)
+  const late = () => [...photos].filter((url) => /ubsa-night|flyer/.test(url)).length
+  await page.goto('/leadership', { waitUntil: 'commit' })
+  await expect.poll(() => photos.size).toBeGreaterThan(3)
+  await page.waitForTimeout(1000)
+  expect(late()).toBe(0)
+  release()
+  await expect.poll(late).toBe(5)
+})
+
+test('the code of other pages downloads in the background', async ({ page }) => {
+  const files = await page.request
+    .get('/')
+    .then((response) => response.text())
+    .then((html) => /name="later" content="([^"]+)"/.exec(html)![1].split(' '))
+  expect(files.some((file) => file.includes('RibbonScene'))).toBe(true)
+  const fetched = new Set<string>()
+  page.on('requestfinished', (r) => fetched.add(new URL(r.url()).pathname))
+  await page.goto('/leadership')
+  await expect.poll(() => files.filter((file) => !fetched.has(file))).toEqual([])
 })
 
 test('keys meant for something else leave the open project alone', async ({ page }) => {
