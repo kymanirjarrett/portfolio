@@ -126,9 +126,84 @@
   .enter-ripple {
     animation: enter-ripple 1100ms cubic-bezier(0.3, 0, 0.15, 1) backwards;
   }
-  /* Case studies: the title is uncovered left to right, like a highlighter. */
-  .enter-wipe {
-    animation: enter-wipe 900ms cubic-bezier(0.65, 0, 0.2, 1) var(--delay, 0ms) backwards;
+
+  /* The sea moves from page to page, and so does how much of it there is. The homepage
+     has it on top. Experience: a pool behind the spiral. */
+  .sea-behind {
+    background: radial-gradient(58% 62% at 50% 54%, #b5dfeb, #d3ebee 45%, transparent);
+  }
+  /* Leadership: a strip of water down the right side. */
+  .sea-beside {
+    background: linear-gradient(to left, #d8edf0, transparent 38%);
+  }
+  @media (min-width: 1024px) {
+    /* Here the margin keeps the text off the deepest part. */
+    .sea-beside {
+      background: linear-gradient(to left, #a9daec, #d8edf0 16%, transparent 38%);
+    }
+  }
+  /* Projects: sand above, and the sea from the middle down. The homepage turned over. */
+  .sea-below {
+    background: linear-gradient(var(--canvas) 30%, #cfe9ec 58%, #8fd0e2);
+  }
+  /* The first picture on a project's sheet hides while its card is on the way. */
+  [data-in-flight] [data-lands] {
+    visibility: hidden;
+  }
+  /* On upright screens the cards fill the height, and fade out under the text. */
+  @media (max-aspect-ratio: 9/10) {
+    .below-intro {
+      mask-image: linear-gradient(transparent 10.5rem, black 14rem);
+    }
+  }
+  /* A project's pictures slide up as the card flattens. */
+  .enter-pictures {
+    animation: enter-pictures 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+  /* A line of text climbs out from behind its own edge, untwisting on the way. */
+  .rise-line {
+    transform-origin: 0 100%;
+    animation: rise-line 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+
+  /* The close button (TideButton). The tide comes up, and the cross swims out and back in. */
+  .tide {
+    @apply relative block size-12 overflow-hidden rounded-full bg-ink text-canvas transition-transform duration-500 ease-out-expo;
+  }
+  .tide:active {
+    scale: 0.94;
+  }
+  .tide i {
+    position: absolute;
+    left: -50%;
+    top: 100%;
+    width: 200%;
+    height: 200%;
+    border-radius: 42%;
+    background: #1c7f9b;
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .tide b {
+    position: absolute;
+    left: calc(50% - 9px);
+    top: calc(50% - 1px);
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: rotate(45deg);
+    --turn: 45deg;
+  }
+  .tide b + b {
+    transform: rotate(-45deg);
+    --turn: -45deg;
+    animation-delay: 80ms !important;
+  }
+  .tide:is(:hover, :focus-visible) i {
+    transform: translateY(-62%) rotate(100deg);
+  }
+  .tide:is(:hover, :focus-visible) b {
+    animation: swim 520ms cubic-bezier(0.6, 0, 0.2, 1);
   }
 
   .heading-display {
@@ -154,8 +229,47 @@
     @apply inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-display font-semibold text-canvas transition-[transform,background-color] duration-200 ease-out-expo hover:bg-[#0b5a42] active:scale-[0.97];
   }
 
-  .btn-quiet {
-    @apply inline-flex items-center gap-2 rounded-full border border-ink/25 px-5 py-2.5 font-display font-medium text-ink transition-[transform,background-color,border-color] duration-200 ease-out-expo hover:border-ink/50 hover:bg-ink/5 active:scale-[0.97];
+  /* A pill that swells and fills with water (PourLink). The first `i` is the pill, the
+     second is the water, and each `b` is a label. Both `i` are 8px larger than the link
+     on every side, so they have room to swell. */
+  .pour {
+    @apply relative flex h-12 items-center px-6 font-display font-medium text-ink no-underline transition-transform duration-200 ease-out-expo active:scale-[0.97];
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pour i {
+    position: absolute;
+    inset: -8px;
+    background: rgb(31 42 36 / 0.07);
+    clip-path: inset(8px round 99px);
+  }
+  .pour i + b + i {
+    background: #1c7f9b;
+    clip-path: inset(100% 8px 8px);
+  }
+  .pour b {
+    position: relative;
+    font-weight: inherit;
+    white-space: pre;
+  }
+  .pour b span {
+    display: inline-block;
+  }
+  .pour i b {
+    position: absolute;
+    left: calc(8px + 1.5rem);
+    top: 8px;
+    line-height: 3rem;
+    font-style: normal;
+    color: #fff;
+    text-shadow:
+      calc(var(--split, 0px) * -1) 0 rgb(255 70 90 / 0.85),
+      var(--split, 0px) 0 rgb(80 255 240 / 0.85);
+  }
+  /* Without the motion, the water is simply there. */
+  @media (prefers-reduced-motion: reduce) {
+    .pour:is(:hover, :focus-visible) i + b + i {
+      clip-path: inset(8px round 99px);
+    }
   }
 
   .link-inline {
@@ -194,11 +308,23 @@
     clip-path: circle(150vmax at 22% 30vh);
   }
 }
-@keyframes enter-wipe {
+@keyframes enter-pictures {
   from {
-    clip-path: inset(-10% 100% -20% 0);
+    opacity: 0;
+    transform: translateY(32vh);
   }
-  to {
-    clip-path: inset(-10% -5% -20% 0);
+}
+@keyframes rise-line {
+  from {
+    transform: translateY(115%) rotate(4deg);
+  }
+}
+/* Each stroke leaves along its own direction, and comes back from the other side. */
+@keyframes swim {
+  49% {
+    transform: rotate(var(--turn)) translateX(36px);
+  }
+  50% {
+    transform: rotate(var(--turn)) translateX(-36px);
   }
 }

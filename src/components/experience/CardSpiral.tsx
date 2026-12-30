@@ -270,6 +270,7 @@ export default function CardSpiral({ stops }: { stops: ExperienceStop[] }) {
   return (
     <main ref={trackRef} id="main-content" data-testid="card-spiral" className="relative bg-canvas">
       <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
+        <div aria-hidden="true" className="sea-behind enter-fade absolute inset-0" />
         {/* The visible title is drawn in the 3D scene, so cards can wind around it. */}
         <h1 className="sr-only">Experience</h1>
 

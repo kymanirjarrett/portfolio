@@ -45,7 +45,7 @@ export default function Nav() {
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-300',
+        'fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow,opacity] duration-300 [&[inert]]:opacity-0',
         // Solid everywhere but the homepage, whose hero is designed to sit under a
         // clear nav; elsewhere content scrolls beneath it.
         scrolled || menuOpen || !home
@@ -81,7 +81,7 @@ export default function Nav() {
                   aria-current={isCurrent(href) ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-2 py-0.5 font-display transition-colors',
-                    isCurrent(href) ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
+                    isCurrent(href) ? 'font-semibold text-ink' : 'text-ink/75 hover:text-ink'
                   )}
                 >
                   {label}
