@@ -257,3 +257,23 @@ test('project pictures come back when the window gets too small for the ribbon',
   await page.setViewportSize({ width: 900, height: 800 })
   await expect(picture).toHaveCSS('opacity', '1')
 })
+
+for (const { file, path, shows } of [
+  { file: 'HomeScene', path: '/', shows: 'img[src="/palm-poster.webp"]' },
+  { file: 'RibbonScene', path: '/projects', shows: 'article' },
+  { file: 'SpiralScene', path: '/experience', shows: 'article' },
+  { file: 'LeadershipPage', path: '/leadership', shows: 'a[href=""]' },
+]) {
+  test(`${path} still shows something when ${file} fails to load`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.route(`**/assets/${file}-*.js`, (route) => route.abort())
+    // React reports the failure. Until then the prerendered page is still up.
+    const failed = page.waitForEvent('console', (m) => m.text().includes('dynamically imported'))
+    await page.goto(path)
+    await failed
+    await page.waitForTimeout(300)
+    await expect(page.locator(shows).first()).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  })
+}

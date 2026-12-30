@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import CardSpiral from '@/components/experience/CardSpiral'
 import { LOGO, PADDING, STAMP } from '@/components/experience/cardSize'
 import Postcard, { type ExperienceStop } from '@/components/experience/Postcard'
@@ -53,11 +55,17 @@ const stops = [educationStop, ...experience.map(roleStop)]
 
 export default function ExperiencePage() {
   const reduced = useReducedMotion()
-  const webGL = useWebGL()
+  const [failed, setFailed] = useState(false)
+  const webGL = useWebGL() && !failed
   // Too short to read a whole postcard, such as a phone on its side.
   const short = useMediaQuery('(max-height: 539px), (max-width: 639px) and (max-height: 599px)')
 
-  if (webGL && !reduced && !short) return <CardSpiral stops={stops} />
+  if (webGL && !reduced && !short)
+    return (
+      <ErrorBoundary onError={() => setFailed(true)}>
+        <CardSpiral stops={stops} />
+      </ErrorBoundary>
+    )
 
   const inset = PADDING + (STAMP - LOGO) / 2
   return (

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import NameGrid2D from '@/components/home/NameGrid2D'
 import { useIdleStage } from '@/hooks/useIdleStage'
 import { useInViewport } from '@/hooks/useInViewport'
@@ -37,7 +38,8 @@ function Internal({ to, children }: { to: string; children: ReactNode }) {
 export default function Home() {
   const stageRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
-  const webGL = useWebGL()
+  const [failed, setFailed] = useState(false)
+  const webGL = useWebGL() && !failed
   const phone = !useMediaQuery('(min-width: 640px)')
   const onScreen = useInViewport(stageRef)
   const visible = usePageVisible()
@@ -72,23 +74,25 @@ export default function Home() {
               className="enter-fallback absolute left-1/2 top-0 h-full max-w-none -translate-x-1/2 [mask-image:linear-gradient(90deg,transparent,#000_20%,#000_80%,transparent)] max-sm:scale-[0.65]"
             />
           )}
-          {idle && (
-            <Suspense fallback={null}>
-              <div
-                className={cn(
-                  'absolute inset-0 transition-opacity duration-700',
-                  !ready && 'opacity-0'
-                )}
-              >
-                <HomeScene
-                  active={onScreen && visible}
-                  reduced={reduced}
-                  graph={graph}
-                  phone={phone}
-                  onReady={onReady}
-                />
-              </div>
-            </Suspense>
+          {idle && !failed && (
+            <ErrorBoundary onError={() => setFailed(true)}>
+              <Suspense fallback={null}>
+                <div
+                  className={cn(
+                    'absolute inset-0 transition-opacity duration-700',
+                    !ready && 'opacity-0'
+                  )}
+                >
+                  <HomeScene
+                    active={onScreen && visible}
+                    reduced={reduced}
+                    graph={graph}
+                    phone={phone}
+                    onReady={onReady}
+                  />
+                </div>
+              </Suspense>
+            </ErrorBoundary>
           )}
         </div>
 
