@@ -277,3 +277,12 @@ for (const { file, path, shows } of [
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   })
 }
+
+test('leadership photos further down wait until they are needed', async ({ page }) => {
+  const photos = new Set<string>()
+  page.on('request', (r) => r.url().includes('/leadership/') && photos.add(r.url()))
+  await page.goto('/leadership', { waitUntil: 'networkidle' })
+  expect(photos.size).toBeGreaterThan(0)
+  expect([...photos].filter((url) => /ubsa-night|flyer/.test(url))).toEqual([])
+  expect(photos.size).toBeLessThan(12)
+})

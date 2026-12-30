@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, type ComponentType, type MutableRefObject } from 'react'
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  type ComponentType,
+  type MutableRefObject,
+} from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import { ReactLenis } from 'lenis/react'
@@ -96,12 +104,17 @@ function Pages() {
   // Opening a project is not a page change.
   const page = load[pathname] === loadProjects ? '/projects' : pathname
 
+  // A page that is already here must not wait inside Suspense: on the first visit React would
+  // build it a second time, and that fetches every lazy photo at once.
+  const here = !load[pathname] || load[pathname] === first.get
+  const Wait = here ? Fragment : Suspense
+
   return (
     <>
       <AnimatePresence mode="wait" initial={false}>
         <PageTransition key={page}>
           <ErrorBoundary fallback={<LoadError />}>
-            <Suspense fallback={<PageLoader />}>
+            <Wait {...(!here && { fallback: <PageLoader /> })}>
               <Routes location={location}>
                 <Route path="/" element={<Home />} />
                 {Object.entries(load).map(([path, get]) => {
@@ -111,7 +124,7 @@ function Pages() {
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
               <FocusHeading navigated={navigated} />
-            </Suspense>
+            </Wait>
           </ErrorBoundary>
         </PageTransition>
       </AnimatePresence>
