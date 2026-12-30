@@ -62,26 +62,32 @@ export default function Home() {
         <div
           aria-hidden="true"
           data-exit="bottom"
-          className="enter-palm absolute inset-0 max-xl:[mask-image:linear-gradient(#000_95%,transparent)]"
+          className="absolute inset-0 max-xl:[mask-image:linear-gradient(#000_95%,transparent)]"
         >
-          <img
-            src="/palm-poster.webp"
-            alt=""
-            decoding="async"
-            className={cn(
-              'absolute left-1/2 top-0 h-full max-w-none -translate-x-1/2 transition-opacity duration-700 [mask-image:linear-gradient(90deg,transparent,#000_20%,#000_80%,transparent)] max-sm:scale-[0.65]',
-              ready && 'opacity-0'
-            )}
-          />
+          {!webGL && (
+            <img
+              src="/palm-poster.webp"
+              alt=""
+              decoding="async"
+              className="enter-fallback absolute left-1/2 top-0 h-full max-w-none -translate-x-1/2 [mask-image:linear-gradient(90deg,transparent,#000_20%,#000_80%,transparent)] max-sm:scale-[0.65]"
+            />
+          )}
           {idle && (
             <Suspense fallback={null}>
-              <HomeScene
-                active={onScreen && visible}
-                reduced={reduced}
-                graph={graph}
-                phone={phone}
-                onReady={onReady}
-              />
+              <div
+                className={cn(
+                  'absolute inset-0 transition-opacity duration-700',
+                  !ready && 'opacity-0'
+                )}
+              >
+                <HomeScene
+                  active={onScreen && visible}
+                  reduced={reduced}
+                  graph={graph}
+                  phone={phone}
+                  onReady={onReady}
+                />
+              </div>
             </Suspense>
           )}
         </div>
@@ -103,11 +109,11 @@ export default function Home() {
           className="absolute left-1/2 top-[65.5%] z-10 h-[14%] w-full sm:aspect-[23/3] sm:h-[22%] sm:max-w-full sm:top-[75.5%] sm:w-auto -translate-x-1/2 cursor-pointer touch-manipulation select-none rounded-lg"
           {...handlers}
         >
-          {!ready && (
+          {!webGL && (
             <NameGrid2D
               graph={graph}
               reduced={reduced}
-              className="absolute inset-x-0 top-1/2 -translate-y-1/2"
+              className="enter-fallback absolute inset-x-0 top-1/2 -translate-y-1/2"
             />
           )}
         </div>
