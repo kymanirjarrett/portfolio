@@ -1,15 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { buildCells, CELL_COUNT, GRID_COLS, GRID_ROWS, LEVEL_COLORS } from '@/lib/nameGrid'
 
 // Block heights in cell units. Name cells sit slightly raised at rest; in the
 // graph, height rises with level like GitHub Skyline.
-const EMPTY_H = 0.14
-const NAME_H = 0.55
-const LEVEL_H = [EMPTY_H, 0.6, 1.1, 1.6, 2.2]
+const EMPTY_H = 0.16
+const NAME_H = 0.75
+const LEVEL_H = [EMPTY_H, 0.7, 1.2, 1.8, 2.5]
 const BLOCK = 0.86 // block footprint; the rest of each cell is the gap
 
 // Per-column spring. Stiffness and damping give a slight overshoot that settles
@@ -18,10 +17,9 @@ const STIFFNESS = 170
 const DAMPING = 20
 const STAGGER_S = 0.3
 
-// Three-quarter view from slightly above.
-const PITCH = THREE.MathUtils.degToRad(54)
-const YAW = THREE.MathUtils.degToRad(-5)
-const FOV = 22
+// The grid leans back in the sand, in front of the palm.
+const CELL = 0.292 // size of a cell in the scene
+const LEAN = THREE.MathUtils.degToRad(38)
 
 interface NameBlocksProps {
   graph: boolean
@@ -124,50 +122,16 @@ export default function NameBlocks({ graph, reduced, onReady }: NameBlocksProps)
   })
 
   return (
-    <>
-      <PerspectiveCamera makeDefault />
-      <FitCamera />
-      <hemisphereLight args={['#fffaf0', '#c9bfa8', 1.6]} />
-      <directionalLight position={[-8, 18, 10]} intensity={1.5} />
-      <instancedMesh ref={mesh} args={[geometry, undefined, CELL_COUNT]}>
-        <meshStandardMaterial roughness={0.9} metalness={0} />
+    <group position={[0, 0.72, 3.1]} rotation-x={LEAN} scale={CELL}>
+      <instancedMesh
+        ref={mesh}
+        args={[geometry, undefined, CELL_COUNT]}
+        castShadow
+        receiveShadow
+        frustumCulled={false}
+      >
+        <meshStandardMaterial roughness={0.62} />
       </instancedMesh>
-      <ContactShadows
-        position={[0, 0.001, 0]}
-        scale={[GRID_COLS + 4, GRID_ROWS + 4]}
-        far={3}
-        blur={2.4}
-        opacity={0.28}
-        resolution={512}
-        color="#1F2A24"
-      />
-    </>
+    </group>
   )
-}
-
-/** Places the camera so the whole grid, including the tallest blocks, fits the view's width. */
-function FitCamera() {
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
-  const size = useThree((s) => s.size)
-
-  useLayoutEffect(() => {
-    const aspect = size.width / Math.max(size.height, 1)
-    camera.fov = FOV
-    camera.aspect = aspect
-    const vHalf = THREE.MathUtils.degToRad(FOV / 2)
-    const hHalf = Math.atan(Math.tan(vHalf) * aspect)
-    const halfWidth = (GRID_COLS + 1) / 2
-    const dist = (halfWidth / Math.tan(hHalf)) * 1.1
-    camera.position.set(
-      Math.sin(YAW) * Math.cos(PITCH) * dist,
-      Math.sin(PITCH) * dist,
-      Math.cos(YAW) * Math.cos(PITCH) * dist
-    )
-    camera.near = dist / 10
-    camera.far = dist * 3
-    camera.lookAt(0, 0.5, 0)
-    camera.updateProjectionMatrix()
-  }, [camera, size])
-
-  return null
 }
