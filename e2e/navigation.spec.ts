@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { test, expect } from '@playwright/test'
 
 const navRoutes = [
@@ -277,6 +279,30 @@ for (const { file, path, shows } of [
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   })
 }
+
+// Runs against its own server, because Playwright turns the browser's cache off when it intercepts.
+test('a code file missed during a deploy is fetched again', async ({ page, baseURL }) => {
+  let asked = 0
+  const server = createServer(async (req, res) => {
+    // Like Vercel, which sends this with every reply under /assets/, found or not.
+    if (req.url!.startsWith('/assets/'))
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    if (req.url!.includes('/assets/HomeScene-') && !asked++) return res.writeHead(404).end()
+    const file = await fetch(baseURL + req.url!)
+    res.writeHead(file.status, { 'Content-Type': file.headers.get('content-type') ?? '' })
+    res.end(Buffer.from(await file.arrayBuffer()))
+  }).listen(0)
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`)
+    await expect(page.locator('main canvas')).toBeVisible({ timeout: 15_000 })
+    // Missed, then fetched again. The reload finds it in the cache.
+    expect(asked).toBe(2)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+  }
+})
 
 test('leadership photos further down wait until they are needed', async ({ page }) => {
   const photos = new Set<string>()

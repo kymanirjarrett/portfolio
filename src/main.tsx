@@ -7,6 +7,10 @@ import '@fontsource-variable/jetbrains-mono'
 import 'lenis/dist/lenis.css'
 import './index.css'
 import App, { loadPage } from './App'
+import { recover } from './lib/recover'
+
+// Vite's signal that a code file did not load.
+window.addEventListener('vite:preloadError', () => void recover())
 
 const root = document.getElementById('root')!
 const app = (
