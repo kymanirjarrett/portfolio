@@ -1,5 +1,5 @@
-// Renders the palm tree's resting pose and saves it as public/palm-poster.webp,
-// the image used on small screens and when WebGL is unavailable.
+// Renders the palm's resting pose, without the name blocks, and saves it as
+// public/palm-poster.webp: shown while the scene loads and when WebGL is unavailable.
 //
 // Usage: npm run build && npm run preview -- --port 4173
 //        node scripts/export-palm-poster.mjs [baseURL]
@@ -13,21 +13,39 @@ const browser = await chromium.launch()
 // Reduced motion freezes the palm in its resting pose (no sway, no lean).
 const page = await browser.newPage({
   viewport: { width: 1440, height: 900 },
-  deviceScaleFactor: 1.5,
+  deviceScaleFactor: 1,
   reducedMotion: 'reduce',
 })
+// three.js announces every scene to this object, meant for its browser devtools.
+// Leaving the name out here means the page needs no special mode for the export.
+await page.addInitScript(() => {
+  globalThis.__THREE_DEVTOOLS__ = new EventTarget()
+  globalThis.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+    if (!detail.isScene) return
+    detail.onBeforeRender = () =>
+      detail.traverse((o) => {
+        if (o.isInstancedMesh) o.visible = false
+      })
+  })
+})
 await page.goto(baseURL, { waitUntil: 'networkidle' })
-await page.waitForSelector('#palm-view')
+await page.waitForSelector('#main-content canvas')
 // Transparent page, nothing but the canvas, so the image has an alpha channel.
 await page.addStyleTag({
   content: `html, body, main { background: transparent !important; }
-            header, #main-content > section { visibility: hidden !important; }`,
+            header, h1, section, img, [role="button"], main [aria-hidden]:not(:has(canvas), canvas) { visibility: hidden !important; }`,
 })
-await page.waitForTimeout(1500)
+// A new size makes the still scene draw again.
+await page.setViewportSize({ width: 1441, height: 900 })
+await page.waitForTimeout(4000)
 
-const box = await page.locator('#palm-view').boundingBox()
-if (!box) throw new Error('Palm view not found')
-const png = await page.screenshot({ clip: box, omitBackground: true })
+const box = await page.locator('#main-content canvas').boundingBox()
+if (!box) throw new Error('Scene not found')
+const width = Math.round(box.height * 1.2)
+const png = await page.screenshot({
+  clip: { x: box.x + (box.width - width) / 2, y: box.y, width, height: box.height },
+  omitBackground: true,
+})
 
 // Encode to WebP with the browser's own encoder: no image dependency needed.
 const webp = await page.evaluate(async (b64) => {
@@ -38,7 +56,7 @@ const webp = await page.evaluate(async (b64) => {
   canvas.width = img.naturalWidth
   canvas.height = img.naturalHeight
   canvas.getContext('2d').drawImage(img, 0, 0)
-  return canvas.toDataURL('image/webp', 0.86).split(',')[1]
+  return canvas.toDataURL('image/webp', 0.8).split(',')[1]
 }, png.toString('base64'))
 
 await writeFile(out, Buffer.from(webp, 'base64'))
