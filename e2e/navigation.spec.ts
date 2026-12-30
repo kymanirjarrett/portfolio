@@ -278,51 +278,13 @@ for (const { file, path, shows } of [
   })
 }
 
-test('leadership photos further down load after the first screen, without scrolling', async ({
-  page,
-}) => {
-  // Hold back one photo of the first screen. The rest of the page must wait for it.
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route('**/leadership/kymani*', async (route) => {
-    await held
-    await route.continue()
-  })
+test('leadership photos further down wait until they are needed', async ({ page }) => {
   const photos = new Set<string>()
   page.on('request', (r) => r.url().includes('/leadership/') && photos.add(r.url()))
-  const late = () => [...photos].filter((url) => /ubsa-night|flyer/.test(url)).length
-  await page.goto('/leadership', { waitUntil: 'commit' })
-  await expect.poll(() => photos.size).toBeGreaterThan(3)
-  await page.waitForTimeout(1000)
-  expect(late()).toBe(0)
-  release()
-  await expect.poll(late).toBe(5)
-})
-
-test('leaving the leadership page stops its photos from loading', async ({ page }) => {
-  const photos = new Set<string>()
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route('**/leadership/ubsa-night*', async (route) => {
-    await held
-    await route.continue()
-  })
-  page.on('request', (r) => r.url().includes('/leadership/') && photos.add(r.url()))
-  await page.goto('/leadership')
-  const asked = (name: string) => [...photos].some((url) => url.includes(name))
-  await expect.poll(() => asked('ubsa-night')).toBe(true)
-  // One at a time: nothing after the photo that is still on its way.
-  await page.waitForTimeout(500)
-  expect(asked('flyer')).toBe(false)
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Experience' })
-    .click()
-  await expect(page).toHaveURL(/experience/)
-  await page.waitForTimeout(700)
-  release()
-  await page.waitForTimeout(500)
-  expect(asked('flyer')).toBe(false)
+  await page.goto('/leadership', { waitUntil: 'networkidle' })
+  expect(photos.size).toBeGreaterThan(0)
+  expect([...photos].filter((url) => /ubsa-night|flyer/.test(url))).toEqual([])
+  expect(photos.size).toBeLessThan(12)
 })
 
 test('keys meant for something else leave the open project alone', async ({ page }) => {

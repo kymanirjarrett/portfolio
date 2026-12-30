@@ -60,6 +60,3 @@ export function setAllIntersecting(isIntersecting: boolean) {
 afterEach(() => {
   MockIntersectionObserver.instances = []
 })
-
-// jsdom loads no pictures, so it has no decode().
-HTMLImageElement.prototype.decode = () => Promise.resolve()

@@ -1,8 +1,8 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { Lines, Org, Photo, Story, Wave } from '@/components/leadership/parts'
 import { useParallax } from '@/components/leadership/useParallax'
-import { cn, savesData } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 /** The water gets deeper on the way down, then the page comes ashore again. */
 const SHALLOW = '#cfe9ec'
@@ -112,29 +112,12 @@ export default function LeadershipPage() {
   const ref = useRef<HTMLElement>(null)
   useParallax(ref)
 
-  // Once the first screen is complete, the other photos load one at a time, so a fast scroll finds
-  // them. All at once they would hold up the next page for a visitor who clicks on.
-  useEffect(() => {
-    if (savesData()) return
-    let here = true
-    async function loadRest() {
-      const images = [...ref.current!.querySelectorAll('img')]
-      const opening = images.filter((image) => image.loading === 'eager')
-      await Promise.allSettled(opening.map((image) => image.decode()))
-      for (const image of images) {
-        if (!here) return
-        if (opening.includes(image)) continue
-        image.fetchPriority = 'low'
-        image.loading = 'eager'
-        await image.decode().catch(() => {})
-      }
-    }
-    void loadRest()
-    return () => void (here = false)
-  }, [])
-
   return (
-    <main ref={ref} id="main-content" className="relative isolate overflow-x-clip bg-canvas">
+    <main
+      ref={ref}
+      id="main-content"
+      className="enter-ripple relative isolate overflow-x-clip bg-canvas"
+    >
       <section
         data-opening
         className={cn(SECTION, 'min-h-[190svh] pt-32 md:min-h-[178svh] lg:pt-40')}
@@ -152,6 +135,7 @@ export default function LeadershipPage() {
           className="absolute left-[5vw] top-[33svh] z-[2] aspect-[2/3] w-[50vw] md:left-[max(14.5rem,17vw)] md:top-[13svh] md:w-[min(24vw,44svh)]"
           speed={-0.1}
           lean={16}
+          eager
           whole
         />
         <Photo
@@ -160,6 +144,7 @@ export default function LeadershipPage() {
           className="absolute right-[5vw] top-[40svh] z-[1] aspect-[4/5] w-[35vw] md:right-[34vw] md:top-[52svh] md:w-[18vw]"
           speed={-0.22}
           lean={30}
+          eager
         />
         <Photo
           src="caribbean-board"
@@ -167,6 +152,7 @@ export default function LeadershipPage() {
           className="absolute right-[5vw] top-[72svh] z-[4] aspect-[5/4] w-[54vw] md:right-[6vw] md:top-[60svh] md:w-[24vw]"
           speed={-0.3}
           lean={46}
+          eager
         />
         <Photo
           src="ra-staff"
@@ -366,8 +352,8 @@ export default function LeadershipPage() {
           <div className="col-span-12 md:col-span-5 md:self-center">
             <h3 className="heading-card">And the ones in between</h3>
             <p className="mt-4 max-w-[44ch]">
-              Wild 'N Out. UBSA Week. Battle of the Sexes. Hot Takes. Movie nights. These are
-              smaller, and they come around far more often.
+              Wild 'N Out. UBSA Week. Battle of the Sexes. Movie nights. These are smaller, and they
+              come around far more often.
             </p>
             <p className="mt-4 max-w-[44ch]">
               They matter just as much. A student can come alone on a weeknight, laugh for two
