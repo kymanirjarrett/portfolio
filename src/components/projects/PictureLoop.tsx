@@ -112,6 +112,8 @@ export default function PictureLoop({ shots, live, area, column, entrance }: Pic
       screen.removeEventListener('pointercancel', onUp)
       track.style.transform = ''
       if (drawn) drawn.gap = 0
+      // The ribbon hides the pictures it draws, and may be gone by now.
+      for (const image of track.querySelectorAll('img')) image.style.opacity = ''
     }
   }, [loops, shots, area, column])
 

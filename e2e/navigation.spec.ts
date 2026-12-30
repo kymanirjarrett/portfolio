@@ -245,3 +245,15 @@ test('projects sit in place under reduced motion', async ({ page }) => {
   for (const row of await page.getByRole('article').all())
     await expect(row).toHaveCSS('transform', 'none')
 })
+
+test('project pictures come back when the window gets too small for the ribbon', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects/vigil', { waitUntil: 'networkidle' })
+  const picture = page.getByRole('dialog').getByRole('img').first()
+  // The ribbon draws the pictures itself, so the page's own are hidden.
+  await expect(picture).toHaveCSS('opacity', '0', { timeout: 15_000 })
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expect(picture).toHaveCSS('opacity', '1')
+})
