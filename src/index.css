@@ -229,47 +229,47 @@
     @apply inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-display font-semibold text-canvas transition-[transform,background-color] duration-200 ease-out-expo hover:bg-[#0b5a42] active:scale-[0.97];
   }
 
-  /* A pill that fills with water (PourLink). `i` is the water, `b` undoes its motion so
-     the light label inside it stays exactly over the dark one. */
+  /* A pill that swells and fills with water (PourLink). The first `i` is the pill, the
+     second is the water, and each `b` is a label. Both `i` are 8px larger than the link
+     on every side, so they have room to swell. */
   .pour {
-    @apply relative flex h-12 items-center overflow-hidden rounded-full bg-ink/[0.07] px-6 font-display font-medium text-ink no-underline transition-transform duration-200 ease-out-expo active:scale-[0.97];
+    @apply relative flex h-12 items-center px-6 font-display font-medium text-ink no-underline transition-transform duration-200 ease-out-expo active:scale-[0.97];
     -webkit-tap-highlight-color: transparent;
   }
-  .pour :is(i, b, u) {
+  .pour i {
     position: absolute;
-    font-style: normal;
-    font-weight: inherit;
-    text-decoration: none;
+    inset: -8px;
+    background: rgb(31 42 36 / 0.07);
+    clip-path: inset(8px round 99px);
   }
-  .pour i {
-    left: -10%;
-    top: 100%;
-    width: 120%;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 42%;
+  .pour i + b + i {
     background: #1c7f9b;
+    clip-path: inset(100% 8px 8px);
   }
   .pour b {
-    inset: 0;
+    position: relative;
+    font-weight: inherit;
+    white-space: pre;
   }
-  .pour :is(i, b) {
-    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  .pour b span {
+    display: inline-block;
   }
-  .pour i {
-    transform: translateY(0) rotate(0);
+  .pour i b {
+    position: absolute;
+    left: calc(8px + 1.5rem);
+    top: 8px;
+    line-height: 3rem;
+    font-style: normal;
+    color: #fff;
+    text-shadow:
+      calc(var(--split, 0px) * -1) 0 rgb(255 70 90 / 0.85),
+      var(--split, 0px) 0 rgb(80 255 240 / 0.85);
   }
-  .pour b {
-    transform: rotate(0) translateY(0);
-  }
-  .pour u {
-    @apply -top-12 left-[8.333%] flex h-12 w-[83.333%] items-center justify-center text-canvas;
-  }
-  .pour:is(:hover, :focus-visible) i {
-    transform: translateY(-5.25rem) rotate(90deg);
-  }
-  .pour:is(:hover, :focus-visible) b {
-    transform: rotate(-90deg) translateY(5.25rem);
+  /* Without the motion, the water is simply there. */
+  @media (prefers-reduced-motion: reduce) {
+    .pour:is(:hover, :focus-visible) i + b + i {
+      clip-path: inset(8px round 99px);
+    }
   }
 
   .link-inline {

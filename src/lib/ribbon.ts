@@ -90,3 +90,19 @@ export const around = (n: number, count: number) => {
   const m = ((n % count) + count) % count
   return m >= count / 2 ? m - count : m
 }
+
+/** How fast the ribbon catches up with its target, per second. */
+const CATCH_UP = 8.5
+
+/**
+ * Moves `at` to `target` like a weight on a spring that never overshoots. Speed only
+ * ever changes gradually, so a click of the wheel starts a glide and not a jolt.
+ */
+export function follow(at: number, speed: number, target: number, dt: number): [number, number] {
+  const gap = at - target
+  const push = (speed + CATCH_UP * gap) * dt
+  const fade = Math.exp(-CATCH_UP * dt)
+  return [target + (gap + push) * fade, (speed - CATCH_UP * push) * fade]
+}
+/** The gap to a target that a glide at this speed started from. */
+export const gapAt = (speed: number) => (speed * Math.E) / CATCH_UP

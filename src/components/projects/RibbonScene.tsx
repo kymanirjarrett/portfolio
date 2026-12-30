@@ -9,7 +9,7 @@ import {
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Project } from '@/data/projects'
-import { around, bend, BEND_GLSL, EYE, locate, project, strain } from '@/lib/ribbon'
+import { around, bend, BEND_GLSL, EYE, follow, gapAt, locate, project, strain } from '@/lib/ribbon'
 
 /*
  * Project cards on one bent strip that never ends. The opened card leaves a sheet
@@ -53,12 +53,14 @@ const CLOSE_S = 0.6
 export const PAPER = '#fffdf8'
 /** Corner radius of the pictures on the sheet, in px. Matches `rounded-lg`. */
 const SHOT_CORNER = 8
+/** How much of a card shows in the water under it. */
+const MIRROR = 0.3
 /** How far the pictures bow at full speed. */
 const BULGE = 0.26
 /** The cards arrive from this many places away. */
 const ARRIVE = 1.7
 
-const vertex = (shadow: boolean) => `
+const vertex = (kind: 'face' | 'shadow' | 'mirror') => `
 uniform float half_, speed, open_, hover;
 uniform bool tall;
 uniform vec2 centre, card, flatAt, flatSize, touch;
@@ -73,8 +75,12 @@ vec3 place(vec2 local) {
   return p;
 }
 void main() {
-  vec2 local = position.xy * ${shadow ? '1.6' : '1.'};
+  vec2 local = position.xy${kind === 'shadow' ? ' * 1.6' : ''};
   at = local + .5;
+  ${
+    // The ribbon carries on below the card, upside down.
+    kind === 'mirror' ? `at.y *= ${MIRROR}; local.y = -.53 - at.y;` : ''
+  }
   vec3 bent = place(local);
   normal_ = normalize(cross(place(local + vec2(.01, 0.)) - bent, place(local + vec2(0., .01)) - bent));
   vec3 flat_ = vec3(flatAt + local * flatSize, 0.);
@@ -83,7 +89,7 @@ void main() {
   flat_.y += wave * .05 * sin(flat_.x * 2.4 + .6) * sign(local.y);
   flat_.z += wave * -.12 * sin(flat_.x * 1.7);
   vec3 p = mix(bent, flat_, open_);
-  ${shadow ? 'p += vec3(.02, -.1, -.1);' : ''}
+  ${kind === 'shadow' ? 'p += vec3(.02, -.1, -.1);' : ''}
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }`
 
@@ -118,6 +124,19 @@ void main() {
   float light = smoothstep(.62, .9, dot(normalize(normal_), normalize(vec3(.3, .5, 1.))));
   c *= mix(mix(.66, 1., light), 1., open_);
   gl_FragColor = vec4(mix(c, paper, cover), alpha * inside);
+}`
+
+/** The foot of the card, faint and blurred, as if on wet sand. */
+const REFLECTION = `
+uniform sampler2D picture;
+${EDGE}
+void main() {
+  float d = edge(), aa = fwidth(d), deep = at.y / ${MIRROR.toFixed(2)};
+  vec3 c = vec3(0.);
+  for (float i = -2.; i < 3.; i++)
+    c += texture2D(picture, at + vec2(i * .004 * deep, 0.), 2.5).rgb * .2;
+  float alpha = .26 * pow(1. - deep, 1.6) * (1. - smoothstep(0., .12, open_));
+  gl_FragColor = vec4(c, alpha * (1. - smoothstep(-aa, aa, d)));
 }`
 
 const SHADOW = `
@@ -283,11 +302,12 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
         alpha: { value: 1 },
       }
       const uniforms = { ...shared, ...own }
-      const mesh = makeMesh(plane, vertex(false), FACE, uniforms)
-      const shadow = makeMesh(plane, vertex(true), SHADOW, uniforms)
+      const mesh = makeMesh(plane, vertex('face'), FACE, uniforms)
+      const shadow = makeMesh(plane, vertex('shadow'), SHADOW, uniforms)
       shadow.material.premultipliedAlpha = true
       shadow.material.blendEquation = THREE.MaxEquation
-      return { mesh, shadow, own }
+      const mirror = makeMesh(plane, vertex('mirror'), REFLECTION, uniforms)
+      return { mesh, shadow, mirror, own }
     }
     const cards = Array.from({ length: total }, (_, i) => {
       const made = makeCard()
@@ -300,6 +320,8 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
     const shots: ReturnType<typeof makeShot>[] = []
     const stage = new THREE.Group()
     for (const { mesh, shadow } of [...cards, flyer]) stage.add(shadow, mesh)
+    // Cards in a column stand on each other, not on the water.
+    if (!tall) for (const { mirror } of cards) stage.add(mirror)
     return {
       cards,
       flyer,
@@ -324,8 +346,9 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
   useEffect(() => () => strip.dispose(), [strip])
 
   const state = useRef({
-    /** Where the ribbon is, in places. */
+    /** Where the ribbon is, in places, and how many it passes per second. */
     at: view.current.target,
+    speed: 0,
     arrived: false,
     /** How far the opened card has turned into the sheet, in time from 0 to 1. */
     opened: open === null ? 0 : 1,
@@ -540,16 +563,19 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
   ])
 
   useFrame(() => {
-    const now = performance.now()
+    // The time this frame is for, not the time this code runs at, which wobbles.
+    const now = Number(document.timeline.currentTime)
     // After a rest the first frame has no past to measure from.
     const dt = now - state.last > 300 ? 1 / 60 : (now - state.last) / 1000
     state.last = now
     const { target } = view.current
 
-    // Every 60th of a second covers a tenth of what is left.
-    const gap = target - state.at
-    state.at = Math.abs(gap) < 0.0004 ? target : target - gap * 0.9 ** (dt * 60)
-    const speed = strain(((target - state.at) * step * size.height) / 2)
+    ;[state.at, state.speed] = follow(state.at, state.speed, target, dt)
+    if (Math.abs(target - state.at) < 0.0004 && Math.abs(state.speed) < 0.004) {
+      state.at = target
+      state.speed = 0
+    }
+    const speed = strain((gapAt(state.speed) * step * size.height) / 2)
 
     if (open !== null) state.opened = Math.min(1, state.opened + dt / OPEN_S)
     else state.opened = Math.max(0, state.opened - dt / CLOSE_S)
@@ -630,7 +656,7 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
       Math.abs(turn) < 0.0004 ? state.picked : state.slide + turn * (1 - 0.9 ** (dt * 60))
     let moving =
       state.at !== target || state.slide !== state.picked || (open === null ? t > 0 : t < 1)
-    cards.forEach(({ mesh, shadow, own }, i) => {
+    cards.forEach(({ mesh, shadow, mirror, own }, i) => {
       const along = around(i - state.at, total) * step
       if (tall) own.centre.value.set(0, -along)
       else own.centre.value.set(along, 0)
@@ -662,6 +688,7 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
       // sheet the opened card's falls on its neighbours.
       const over = flat > 0 && beside < 0.5
       shadow.renderOrder = over ? mesh.renderOrder - 0.5 : -total
+      mirror.renderOrder = 0.5 - total
       // Two shadows that meet do not add up to a darker one.
       shadow.material.blending = over ? THREE.NormalBlending : THREE.CustomBlending
     })

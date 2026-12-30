@@ -1,8 +1,6 @@
 export interface Shot {
   src: string
   alt: string
-  /** Width and height, so the page holds its place while it loads. */
-  size: [number, number]
 }
 
 export interface Project {
@@ -18,7 +16,7 @@ export interface Project {
   stack: string[]
   liveUrl: string | null
   repoUrl: string | null
-  /** Pictures of it. The first one is also on its card. */
+  /** Pictures of it, each 2160 by 1230. The first one is also on its card. */
   shots: [Shot, ...Shot[]]
 }
 
@@ -53,22 +51,18 @@ export const projects: Project[] = [
     shots: [
       {
         src: '/projects/vigil.webp',
-        size: [2160, 1230],
         alt: "Vigil's home page, with a preview of its dashboard",
       },
       {
         src: '/projects/vigil-dash.webp',
-        size: [1800, 1674],
         alt: "Vigil's pipeline health dashboard, with two anomalies that need attention",
       },
       {
         src: '/projects/vigil-posture.webp',
-        size: [1800, 1862],
         alt: "Vigil's security posture page, showing a spike in failed logins",
       },
       {
         src: '/projects/vigil-audit.webp',
-        size: [1800, 1190],
         alt: "Vigil's audit log, listing every action with its time and address",
       },
     ],
@@ -93,25 +87,21 @@ export const projects: Project[] = [
     liveUrl: 'https://clausifysolutions.vercel.app',
     repoUrl: 'https://github.com/kymanirjarrett/clausify',
     shots: [
-      { src: '/projects/clausify.webp', size: [2160, 1230], alt: "Clausify's home page" },
+      { src: '/projects/clausify.webp', alt: "Clausify's home page" },
       {
         src: '/projects/clausify-analysis.webp',
-        size: [1800, 1157],
         alt: 'A sample liability clause that Clausify scored 85 out of 100 for risk',
       },
       {
         src: '/projects/clausify-compare.webp',
-        size: [1800, 1128],
         alt: 'Clausify comparing a clause to standard ones, and two versions of a contract',
       },
       {
         src: '/projects/clausify-steps.webp',
-        size: [1800, 662],
         alt: 'How Clausify works: upload the PDF, get the analysis, negotiate with confidence',
       },
       {
         src: '/projects/clausify-risks.webp',
-        size: [1800, 765],
         alt: 'The eight risk categories: payment terms, liability, indemnification, IP rights, termination, non-compete, confidentiality, and jurisdiction',
       },
     ],
@@ -139,22 +129,18 @@ export const projects: Project[] = [
     shots: [
       {
         src: '/projects/waypoint.webp',
-        size: [2160, 1230],
         alt: "Waypoint's home page, with a mountain lake",
       },
       {
         src: '/projects/waypoint-list.webp',
-        size: [1800, 1798],
-        alt: "Waypoint's destinations page, with cards for eight places from Banff to Venice",
+        alt: "Waypoint's destinations page, with cards for Banff, Kyoto, Paris, and Prague",
       },
       {
         src: '/projects/waypoint-kyoto.webp',
-        size: [1800, 1096],
         alt: "Waypoint's page for Kyoto, with a photo of red shrine gates",
       },
       {
         src: '/projects/waypoint-table.webp',
-        size: [1800, 1131],
         alt: "Waypoint's destinations as a table, one row for each record in the database",
       },
     ],
@@ -181,17 +167,14 @@ export const projects: Project[] = [
     shots: [
       {
         src: '/projects/subspot.webp',
-        size: [2160, 1230],
         alt: 'Illustration of two screens of the Subspot app',
       },
       {
         src: '/projects/subspot-matches.webp',
-        size: [1800, 1125],
         alt: 'Illustration of the Subspot app listing upcoming matches with their odds',
       },
       {
         src: '/projects/subspot-season.webp',
-        size: [1800, 1125],
         alt: 'Illustration of the Subspot app showing season odds for each club',
       },
     ],
@@ -202,16 +185,35 @@ export const projects: Project[] = [
     shortTitle: 'Bearcat Buddies',
     kind: 'Power Automate system',
     description:
-      "Bearcat Buddies is UC's largest tutoring pathway into Cincinnati Public Schools. I replaced its pen-and-paper recruitment with a system that runs itself.",
-    how: 'A student scans a QR code, the ambassador who recruited them gets the credit, and a welcome email goes out. Quotas and attendance update on a live dashboard, so nobody counts paper forms. I also wrote the reset guide, so whoever comes after me can run it without any technical background.',
-    stack: ['Power Automate', 'SharePoint', 'Excel', 'QR codes'],
+      "Bearcat Buddies is UC's largest tutoring pathway into Cincinnati Public Schools. I replaced its pen-and-paper recruitment with a QR code based automation that attributes every recruit to an ambassador.",
+    how: 'A student scans a QR code and fills in a short form. The flow emails them the sign-up info, credits the ambassador who shared the code, and keeps duplicates apart. Quotas and attendance update on their own, so leadership can view performance at a glance. I also wrote the reset guide, so whoever comes after me can run it without any technical background.',
+    stack: ['Power Automate', 'Microsoft Forms', 'SharePoint', 'Excel', 'QR codes'],
     liveUrl: null,
     repoUrl: null,
     shots: [
       {
         src: '/projects/bearcat-buddies.webp',
-        size: [2160, 1230],
         alt: 'The four steps of the system, from the QR code scan to the live dashboard',
+      },
+      {
+        src: '/projects/bearcat-buddies-tracker.webp',
+        alt: 'The referral tracker, rebuilt with made-up people: each member with a quota, recruits so far, and how many are left',
+      },
+      {
+        src: '/projects/bearcat-buddies-form.webp',
+        alt: 'The interest form behind the QR code, with the ambassador already filled in',
+      },
+      {
+        src: '/projects/bearcat-buddies-flow.webp',
+        alt: 'The flow: a form response comes in, the student gets an email, and new students are credited to their ambassador while repeats are logged as duplicates',
+      },
+      {
+        src: '/projects/bearcat-buddies-referrals.webp',
+        alt: 'The referral list, rebuilt with made-up people: each student with the ambassador who referred them',
+      },
+      {
+        src: '/projects/bearcat-buddies-attendance.webp',
+        alt: 'Monthly meeting attendance, rebuilt with made-up people: a check for each meeting, excused absences, and notes',
       },
     ],
   },

@@ -21,7 +21,7 @@ interface PictureLoopProps {
 }
 
 /**
- * A project's pictures, whole and in their own shapes. On large screens they
+ * A project's pictures, whole and all one size. On large screens they
  * scroll without end, and a ring shows how far round they are.
  */
 export default function PictureLoop({ shots, live, area, column, entrance }: PictureLoopProps) {
@@ -134,7 +134,7 @@ export default function PictureLoop({ shots, live, area, column, entrance }: Pic
         className={cn('relative w-full', shots.length > 1 && 'lg:pt-[clamp(1.5rem,2.6vw,3rem)]')}
       >
         {(loops ? ROUNDS : [0]).map((round) =>
-          shots.map(({ src, alt, size: [width, height] }, i) => (
+          shots.map(({ src, alt }, i) => (
             <li
               key={src + round}
               aria-hidden={round > 0 || undefined}
@@ -146,8 +146,8 @@ export default function PictureLoop({ shots, live, area, column, entrance }: Pic
               <img
                 src={src}
                 alt={round ? '' : alt}
-                width={width}
-                height={height}
+                width={2160}
+                height={1230}
                 draggable={false}
                 data-lands={i === 0 || undefined}
                 data-shot={(loops && column !== null) || undefined}
