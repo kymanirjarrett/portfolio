@@ -10,6 +10,24 @@ updates:
       npm:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      # These only install as a set (React 19 with fiber 9 and drei 10), so they are upgraded by hand.
+      - dependency-name: react
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-dom
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@react-three/*'
+        update-types: ['version-update:semver-major']
+      # Every three.js release can break things, though its version number only looks like a small step.
+      - dependency-name: three
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@types/three'
+        update-types: ['version-update:semver-minor']
+      # Follows the Node version in ci.yml.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
