@@ -41,10 +41,9 @@ interface ProjectRowProps {
   project: Project
   /** Side the panel slides in from: -1 left, 1 right. 0 disables the motion. */
   from: -1 | 0 | 1
-  headingLevel: 'h2' | 'h3'
 }
 
-function ProjectRow({ project, from, headingLevel: Heading }: ProjectRowProps) {
+function ProjectRow({ project, from }: ProjectRowProps) {
   const ref = useRef<HTMLElement>(null)
   // Scroll-scrubbed: the panel travels exactly as far as the reader has scrolled
   // and reverses when they scroll back.
@@ -61,12 +60,12 @@ function ProjectRow({ project, from, headingLevel: Heading }: ProjectRowProps) {
       className="grid grid-cols-12 gap-x-[var(--grid-gap)] gap-y-6 border-t border-ink/15 py-10 lg:py-14 [@media(scripting:none)]:!transform-none"
     >
       <div className="col-span-12 lg:col-span-5">
-        <Heading
+        <h2
           id={`project-${project.id}`}
           className="font-display text-[clamp(2rem,1.2rem+2.6vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.02em]"
         >
           {project.title}
-        </Heading>
+        </h2>
         <p className="mt-3 font-display text-lead font-medium text-muted">{project.kind}</p>
       </div>
 
@@ -85,20 +84,14 @@ function ProjectRow({ project, from, headingLevel: Heading }: ProjectRowProps) {
 
 interface ProjectListProps {
   projects: Project[]
-  headingLevel?: 'h2' | 'h3'
 }
 
-export default function ProjectList({ projects, headingLevel = 'h3' }: ProjectListProps) {
+export default function ProjectList({ projects }: ProjectListProps) {
   const reduced = useReducedMotion()
   return (
     <div className="col-span-12">
       {projects.map((project, i) => (
-        <ProjectRow
-          key={project.id}
-          project={project}
-          from={reduced ? 0 : i % 2 === 0 ? -1 : 1}
-          headingLevel={headingLevel}
-        />
+        <ProjectRow key={project.id} project={project} from={reduced ? 0 : i % 2 === 0 ? -1 : 1} />
       ))}
     </div>
   )

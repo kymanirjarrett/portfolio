@@ -51,29 +51,18 @@ export function LinkedInIcon({ size = 20, className }: IconProps) {
 
 interface SocialLinksProps {
   className?: string
-  linkClassName?: string
   size?: number
   /** Label each icon on hover and keyboard focus. Off in the mobile menu. */
   tooltips?: boolean
-  /** Tooltip alignment for the last icon, which can sit near the screen edge. */
-  lastAlign?: 'center' | 'end'
 }
 
 /**
  * Email, GitHub, and LinkedIn as icon links, each with an accessible name.
  * Email opens the mail app; the profiles open in a new tab.
  */
-export function SocialLinks({
-  className,
-  linkClassName,
-  size = 20,
-  tooltips = true,
-  lastAlign = 'center',
-}: SocialLinksProps) {
-  const link = cn(
-    'inline-flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/5 hover:text-accent',
-    linkClassName
-  )
+export function SocialLinks({ className, size = 20, tooltips = true }: SocialLinksProps) {
+  const link =
+    'inline-flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/5 hover:text-accent'
   const items = [
     {
       label: 'Email',
@@ -100,7 +89,7 @@ export function SocialLinks({
 
   return (
     <ul className={cn('flex items-center gap-1', className)}>
-      {items.map(({ label, tip, href, external, icon }, i) => {
+      {items.map(({ label, tip, href, external, icon }) => {
         const anchor = (
           <a
             href={href}
@@ -111,17 +100,7 @@ export function SocialLinks({
             {icon}
           </a>
         )
-        return (
-          <li key={label}>
-            {tooltips ? (
-              <Tooltip label={tip} align={i === items.length - 1 ? lastAlign : 'center'}>
-                {anchor}
-              </Tooltip>
-            ) : (
-              anchor
-            )}
-          </li>
-        )
+        return <li key={label}>{tooltips ? <Tooltip label={tip}>{anchor}</Tooltip> : anchor}</li>
       })}
     </ul>
   )

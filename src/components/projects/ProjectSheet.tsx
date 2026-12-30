@@ -24,6 +24,9 @@ const CLOSE_MS = 600
 
 const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
 
+const beside = (index: number, step: number) =>
+  projects[(index + step + projects.length) % projects.length]
+
 interface ProjectSheetProps {
   project: Project
   /** Plays the motion. Off under reduced motion. */
@@ -66,7 +69,6 @@ export default function ProjectSheet({
   const wait = flies ? 330 : 120
   const enter = enters ? 'enter-up' : ''
   const index = projects.indexOf(project)
-  const beside = (step: number) => projects[(index + step + projects.length) % projects.length]
 
   const close = useCallback(() => {
     if (state?.fromRibbon) navigate(-1)
@@ -74,8 +76,7 @@ export default function ProjectSheet({
   }, [navigate, state])
   const show = useCallback(
     (step: number) => {
-      const next = projects[(index + step + projects.length) % projects.length]
-      navigate(projectPath(next), { replace: true, state })
+      navigate(projectPath(beside(index, step)), { replace: true, state })
     },
     [index, navigate, state]
   )
@@ -231,7 +232,7 @@ export default function ProjectSheet({
       {/* The neighbours show at both sides on large screens, and are buttons there. */}
       <div data-fades className="flex justify-center gap-3 pb-10">
         {([-1, 1] as const).map((step) => {
-          const next = beside(step)
+          const next = beside(index, step)
           const label = `${step < 0 ? 'Previous' : 'Next'}: ${next.shortTitle ?? next.title}`
           const Arrow = step < 0 ? ArrowLeft : ArrowRight
           return (

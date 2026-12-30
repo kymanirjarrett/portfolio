@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'r
 import { Link } from 'react-router-dom'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import NameGrid2D from '@/components/home/NameGrid2D'
-import { useIdleStage } from '@/hooks/useIdleStage'
+import { useIdle } from '@/hooks/useIdle'
 import { useInViewport } from '@/hooks/useInViewport'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useNameToggle } from '@/hooks/useNameToggle'
@@ -46,7 +46,7 @@ export default function Home() {
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
   const { graph, handlers } = useNameToggle(!reduced && (ready || !webGL))
-  const idle = useIdleStage(1, webGL) > 0
+  const idle = useIdle(webGL)
 
   return (
     <main id="main-content" className="relative isolate overflow-hidden sm:pt-6">

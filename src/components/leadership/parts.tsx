@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 interface PhotoProps {
   src: string
   alt: string
-  className?: string
+  className: string
   /** Share of the scroll it drifts by. Further from 0 looks closer to you. */
   speed?: number
   /** How far it leans away from the pointer, in px. */
@@ -23,7 +23,7 @@ export function Photo({ src, alt, className, speed, lean, eager, whole }: PhotoP
       data-lean={lean}
       className={cn(
         'overflow-hidden rounded-[14px] shadow-[0_30px_50px_-30px_rgb(13_68_80/0.55)]',
-        className ?? 'relative'
+        className
       )}
     >
       <img

@@ -50,9 +50,9 @@ export default function ProjectsPage() {
         // straight to the ribbon, but it still shows up if the ribbon is slow.
         !open && (
           <div className={cn('with-rail', !short && 'enter-up [--delay:1500ms]')}>
-            <PageHeader title="Things I've built" back={{ label: 'Back to home', to: '/' }} />
+            <PageHeader title="Things I've built" />
             <div className="page-grid overflow-x-clip pb-section">
-              <ProjectList projects={projects} headingLevel="h2" />
+              <ProjectList projects={projects} />
             </div>
           </div>
         )
