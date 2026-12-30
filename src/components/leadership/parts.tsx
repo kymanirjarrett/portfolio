@@ -10,13 +10,15 @@ interface PhotoProps {
   /** How far it leans away from the pointer, in px. */
   lean?: number
   eager?: boolean
+  /** Shows the entire photo. It then can't slide inside its frame. */
+  whole?: boolean
 }
 
 /** A photo a little taller than its frame, so it can slide inside it. */
-export function Photo({ src, alt, className, speed, lean, eager }: PhotoProps) {
+export function Photo({ src, alt, className, speed, lean, eager, whole }: PhotoProps) {
   return (
     <figure
-      data-frame
+      data-frame={whole ? undefined : ''}
       data-speed={speed}
       data-lean={lean}
       className={cn(
@@ -29,7 +31,10 @@ export function Photo({ src, alt, className, speed, lean, eager }: PhotoProps) {
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        className="absolute left-0 top-[-11%] h-[122%] w-full max-w-none object-cover"
+        className={cn(
+          'absolute left-0 w-full max-w-none object-cover',
+          whole ? 'top-0 h-full' : 'top-[-11%] h-[122%]'
+        )}
       />
     </figure>
   )

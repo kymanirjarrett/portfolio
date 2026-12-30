@@ -118,15 +118,18 @@
   .sea-behind {
     background: radial-gradient(58% 62% at 50% 54%, #b5dfeb, #d3ebee 45%, transparent);
   }
-  /* Leadership: a strip of water down the right side. */
-  .sea-beside {
-    background: linear-gradient(to left, #d8edf0, transparent 38%);
+  /* Leadership: a pool against the middle of each side, and one on the left at the end. */
+  .sea-both-sides,
+  .sea-left {
+    --pool: #a9daec, #cfe9ec 40%, transparent;
   }
-  @media (min-width: 1024px) {
-    /* Here the margin keeps the text off the deepest part. */
-    .sea-beside {
-      background: linear-gradient(to left, #a9daec, #d8edf0 16%, transparent 38%);
-    }
+  .sea-both-sides {
+    background:
+      radial-gradient(34% 48svh at 100% 50svh, var(--pool)),
+      radial-gradient(28% 48svh at 0 58svh, var(--pool));
+  }
+  .sea-left {
+    background: radial-gradient(38% 50% at 0 50%, var(--pool));
   }
   /* Projects: sand above, and the sea from the middle down. The homepage turned over. */
   .sea-below {
@@ -157,19 +160,7 @@
     transform: translateY(115%);
   }
 
-  /* Leadership: a window for each resident, and the flyers that land on the pile. */
-  .lit-window {
-    @apply relative aspect-[3/4] rounded-t-[3px] bg-[#0d4450]/15;
-  }
-  .lit-window::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: #f2b84b;
-    opacity: var(--on, 1);
-    transition: opacity 350ms;
-  }
+  /* Leadership: the flyers that land on the pile. */
   .flyer {
     --spread: 0.45;
     @apply absolute left-1/2 top-[73%] aspect-[5/3] w-[74vw] max-w-none rounded-xl object-cover shadow-[0_26px_46px_-24px_rgb(31_42_36/0.6)] will-change-transform;
