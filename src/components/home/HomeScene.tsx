@@ -25,6 +25,8 @@ interface HomeSceneProps {
   /** On screen and the tab visible. When false the render loop stops. */
   active: boolean
   reduced: boolean
+  /** Holds the entrance back, for as long as the loading screen covers it. */
+  waiting: boolean
   /** Show the contribution graph instead of the name. */
   graph: boolean
   /** Phones get a lighter tree and a smaller shadow. */
@@ -33,7 +35,14 @@ interface HomeSceneProps {
   onReady: () => void
 }
 
-export default function HomeScene({ active, reduced, graph, phone, onReady }: HomeSceneProps) {
+export default function HomeScene({
+  active,
+  reduced,
+  waiting,
+  graph,
+  phone,
+  onReady,
+}: HomeSceneProps) {
   const [maxDpr, setMaxDpr] = useState(phone ? 1.5 : 1.75)
   // Reduced motion: nothing moves on its own, so render only when state changes.
   const frameloop = !active ? 'never' : reduced ? 'demand' : 'always'
@@ -54,9 +63,9 @@ export default function HomeScene({ active, reduced, graph, phone, onReady }: Ho
       >
         <Frame />
         <Sun size={phone ? 1024 : 2048} />
-        <Palm reduced={reduced} light={phone} />
+        <Palm reduced={reduced} waiting={waiting} light={phone} />
         <Sand />
-        <NameBlocks graph={graph} reduced={reduced} />
+        <NameBlocks graph={graph} reduced={reduced} waiting={waiting} />
         <FirstFrame onDrawn={onReady} />
       </PerformanceMonitor>
     </Canvas>
@@ -115,7 +124,7 @@ function Sun({ size }: { size: number }) {
   )
 }
 
-function Palm({ reduced, light }: { reduced: boolean; light: boolean }) {
+function Palm({ reduced, waiting, light }: Record<'reduced' | 'waiting' | 'light', boolean>) {
   const palm = useMemo(() => createPalm(SUN, light), [light])
   useEffect(() => () => palm.dispose(), [palm])
   const pointer = useRef(0)
@@ -137,7 +146,7 @@ function Palm({ reduced, light }: { reduced: boolean; light: boolean }) {
     calm.value = reduced ? 0.4 : 1
     if (reduced) return
     // Counted in short steps, so a stall or a hidden tab never makes the tree jump.
-    const dt = Math.min(delta, 1 / 30)
+    const dt = waiting ? 0 : Math.min(delta, 1 / 30)
     const t = (age.current += dt)
     time.value = t
     lean.current = THREE.MathUtils.damp(lean.current, pointer.current * LEAN, 1.7, dt)
