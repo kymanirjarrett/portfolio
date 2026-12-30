@@ -280,6 +280,27 @@ for (const { file, path, shows } of [
   })
 }
 
+test('leadership loads its opening photos before the ones further down', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/leadership/kymani.webp', async (route) => {
+    await held
+    await route.continue()
+  })
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(request.url()))
+  await page.goto('/')
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Leadership' })
+    .click()
+  await expect.poll(() => asked.some((url) => url.endsWith('/ra-staff.webp'))).toBe(true)
+  await page.waitForTimeout(500)
+  expect(asked.some((url) => url.endsWith('/akwaaba.webp'))).toBe(false)
+  release()
+  await expect.poll(() => asked.some((url) => url.endsWith('/akwaaba.webp'))).toBe(true)
+})
+
 // Runs against its own server, because Playwright turns the browser's cache off when it intercepts.
 test('a code file missed during a deploy is fetched again', async ({ page, baseURL }) => {
   let asked = 0

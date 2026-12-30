@@ -30,6 +30,34 @@ export function useParallax(ref: RefObject<HTMLElement>) {
   const reduced = useReducedMotion()
   const lenis = useLenis()
 
+  // Browsers fetch lazy photos well before they are on screen. These wait for the opening ones,
+  // unless you scroll first.
+  useBrowserLayoutEffect(() => {
+    const root = ref.current!
+    const left = new Set(
+      [...root.querySelectorAll<HTMLImageElement>('[data-opening] img')].filter(
+        (img) => img.loading === 'eager' && !img.complete
+      )
+    )
+    if (!left.size || window.scrollY > 0) return
+    root.toggleAttribute('data-opening-first', true)
+    const done = new AbortController()
+    const stop = () => {
+      root.removeAttribute('data-opening-first')
+      done.abort()
+    }
+    const settle = (event: Event) => {
+      left.delete(event.target as HTMLImageElement)
+      if (!left.size) stop()
+    }
+    for (const img of left) {
+      img.addEventListener('load', settle, { signal: done.signal })
+      img.addEventListener('error', settle, { signal: done.signal })
+    }
+    window.addEventListener('scroll', stop, { signal: done.signal })
+    return stop
+  }, [ref])
+
   useBrowserLayoutEffect(() => {
     if (reduced) return
     const below = (selector: string) =>
