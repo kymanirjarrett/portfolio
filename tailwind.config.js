@@ -8,6 +8,7 @@ export default {
       // ramp sits between GitHub's contribution greens and palm and sea greens.
       colors: {
         canvas: '#F6F1E7', // page background (warm sand)
+        paper: '#FFFDF8', // the project sheet, also PAPER in RibbonScene
         'sky-deep': '#A9DAEC', // very top of the hero gradient
         sky: '#DDF1F5', // middle of the hero gradient
         ink: '#1F2A24', // body text and the logo
