@@ -148,7 +148,7 @@ test('the projects ribbon moves with the arrow keys, and Enter opens the card in
     [['ArrowRight'], 'Clausify'],
     [['ArrowDown', 'ArrowDown', 'ArrowUp'], 'Waypoint'],
     // The ribbon is a circle.
-    [['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], 'Bearcat Buddies'],
+    [['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], 'Bearcat Buddies Automation'],
   ] as const) {
     for (const key of keys) await page.keyboard.press(key)
     await page.keyboard.press('Enter')
@@ -204,7 +204,7 @@ test('a card opens into its project, and closes back onto the ribbon', async ({ 
 
 test('a project without links shows none', async ({ page }) => {
   await page.goto('/projects/bearcat-buddies')
-  const sheet = page.getByRole('dialog', { name: 'Bearcat Buddies' })
+  const sheet = page.getByRole('dialog', { name: 'Bearcat Buddies Automation' })
   await expect(sheet).toBeVisible()
   await expect(sheet.getByRole('link')).toHaveCount(0)
   // Under reduced motion it closes to the list, at the project it came from.
