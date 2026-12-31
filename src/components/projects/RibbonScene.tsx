@@ -107,7 +107,7 @@ float edge() {
 
 const FACE = `
 uniform sampler2D picture, label;
-uniform float cover, alpha;
+uniform float cover, alpha, focus;
 uniform vec3 paper;
 ${EDGE}
 void main() {
@@ -117,6 +117,8 @@ void main() {
   vec2 size = mix(card, flatSize, open_);
   vec2 fit = min(vec2(size.x / size.y / 1.756, 1.), vec2(1., size.y / size.x * 1.756));
   vec2 uv = (at - .5) * fit + .5;
+  // The more it is cropped, the further it moves over to what should stay in view.
+  uv.x += clamp(focus - .5, fit.x * .5 - .5, .5 - fit.x * .5);
   vec3 c = texture2D(picture, uv).rgb;
   vec4 name = texture2D(label, uv);
   c = mix(c, name.rgb, name.a * (1. - smoothstep(0., .25, open_)));
@@ -298,6 +300,8 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
         corner: { value: CORNER },
         /** How much of the picture the paper hides. */
         cover: { value: 0 },
+        /** What a narrow crop keeps in the middle, from 0 at the left of the picture to 1. */
+        focus: { value: 0.5 },
         dark: { value: 0.4 },
         alpha: { value: 1 },
       }
@@ -709,6 +713,7 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
     flyer.mesh.visible = flyer.shadow.visible = flying
     if (flying) {
       const { own } = flyer
+      own.focus.value = projects[state.picked % count].preview?.focus ?? 0.5
       const { first } = state
       const index = state.picked % count
       own.picture.value = strip.pictures[index]

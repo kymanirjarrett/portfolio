@@ -11,6 +11,8 @@ export interface Preview {
   label: string
   /** Stands in until the app has loaded, and without JavaScript. 786 by 1704. */
   still: Shot
+  /** How far across its card's picture the phone is, from 0 to 1. The card turns into the phone. */
+  focus: number
   App: ComponentType
 }
 
@@ -188,6 +190,7 @@ export const projects: Project[] = [
         src: '/projects/subspot-what-if.webp',
         alt: 'The What if screen: leading Arsenal 1-0 after 60 minutes, Brentford win 74% of the time',
       },
+      focus: 0.766,
       App: lazy(() => import('@/components/subspot/SubspotApp')),
     },
   },
