@@ -192,6 +192,10 @@ export const projects: Project[] = [
     repoUrl: null,
     shots: [
       {
+        src: '/projects/bearcat-buddies-crowd.webp',
+        alt: 'A crowd of small figures standing in the shape of a QR code, with more on their way to join',
+      },
+      {
         src: '/projects/bearcat-buddies.webp',
         alt: 'The four steps of the system, from the QR code scan to the live dashboard',
       },
