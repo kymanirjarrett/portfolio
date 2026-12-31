@@ -216,7 +216,7 @@ export const projects: Project[] = [
   {
     id: 'bearcat-buddies',
     title: 'Bearcat Buddies recruitment automation',
-    shortTitle: 'Bearcat Buddies',
+    shortTitle: 'Bearcat Buddies Automation',
     kind: 'Power Automate system',
     description:
       "Bearcat Buddies is UC's largest tutoring pathway into Cincinnati Public Schools. I replaced its pen-and-paper recruitment with a QR code based automation that attributes every recruit to an ambassador.",
@@ -225,6 +225,10 @@ export const projects: Project[] = [
     liveUrl: null,
     repoUrl: null,
     shots: [
+      {
+        src: '/projects/bearcat-buddies-home.webp',
+        alt: 'A landing page mockup that says Recruiting, one scan at a time, with small figures lining up at a QR code next to the sign-up form on a phone',
+      },
       {
         src: '/projects/bearcat-buddies.webp',
         alt: 'The four steps of the system, from the QR code scan to the live dashboard',
