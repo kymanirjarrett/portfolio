@@ -186,8 +186,8 @@ export const projects: Project[] = [
     repoUrl: 'https://github.com/kymanirjarrett/subspot',
     shots: [
       {
-        src: '/projects/subspot-futures.webp',
-        alt: 'A football on a pitch where the white line splits again and again, with one path painted orange',
+        src: '/projects/subspot-home.webp',
+        alt: 'A landing page mockup that says See the match before it happens, with the Subspot app and a football on a pitch at dusk',
       },
     ],
     preview: {
