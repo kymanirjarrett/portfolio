@@ -13,6 +13,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import StackTags from '@/components/StackTags'
 import { projectPath, projects, type Project } from '@/data/projects'
 import { cn } from '@/lib/utils'
+import PhonePreview from './PhonePreview'
 import PictureLoop from './PictureLoop'
 import PourLink from './PourLink'
 import type { Column, NameSpot } from './RibbonScene'
@@ -145,6 +146,8 @@ export default function ProjectSheet({
       const dialog = (e.target as Element).closest?.('[role="dialog"]')
       if (dialog && dialog !== sheet.current) return
       if (e.key === 'Escape') close()
+      // A slider in the app preview needs these keys itself.
+      else if ((e.target as Element).closest?.('[data-lands="live"]')) return
       else if (e.key === 'ArrowLeft') show(-1)
       else if (e.key === 'ArrowRight') show(1)
     }
@@ -213,14 +216,18 @@ export default function ProjectSheet({
             </div>
           </div>
         </div>
-        <PictureLoop
-          key={`${id}-pictures`}
-          shots={project.shots}
-          live={animated}
-          area={sheet}
-          column={drawn ? column : null}
-          entrance={!enters ? null : flies ? 'rest' : 'all'}
-        />
+        {project.preview ? (
+          <PhonePreview key={`${id}-preview`} preview={project.preview} enters={enters && !flies} />
+        ) : (
+          <PictureLoop
+            key={`${id}-pictures`}
+            shots={project.shots}
+            live={animated}
+            area={sheet}
+            column={drawn ? column : null}
+            entrance={!enters ? null : flies ? 'rest' : 'all'}
+          />
+        )}
       </div>
 
       <div data-fades className="fixed right-4 top-4 z-10 lg:absolute lg:right-6 lg:top-6">
