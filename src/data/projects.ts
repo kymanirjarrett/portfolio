@@ -5,13 +5,21 @@ export interface Shot {
   alt: string
 }
 
+export interface PreviewAppProps {
+  screen: string
+  onScreen: (id: string) => void
+}
+
 /** An app that runs on a phone in the project's sheet, instead of pictures. */
 export interface Preview {
   /** For screen readers. */
   label: string
   /** Stands in until the app has loaded, and without JavaScript. 786 by 1704. */
   still: Shot
-  App: ComponentType
+  screens: { id: string; name: string; line: string }[]
+  /** The id of the screen it opens on, which the still picture shows. */
+  start: string
+  App: ComponentType<PreviewAppProps>
 }
 
 export interface Project {
@@ -188,6 +196,17 @@ export const projects: Project[] = [
         src: '/projects/subspot-what-if.webp',
         alt: 'The What if screen: leading Arsenal 1-0 after 60 minutes, Brentford win 74% of the time',
       },
+      screens: [
+        { id: 'home', name: 'Home', line: 'Opens on the club you follow.' },
+        { id: 'matches', name: 'Matches', line: 'One match leads. The rest stay quiet.' },
+        { id: 'match', name: 'Match', line: 'Every scoreline, and how likely it is.' },
+        { id: 'whatif', name: 'What if', line: 'Drag the minute and the odds move.' },
+        { id: 'season', name: 'Season', line: 'Change one result, and the whole table reacts.' },
+        { id: 'club', name: 'Club', line: 'All the places a club could still finish.' },
+        { id: 'more', name: 'More', line: 'Press and hold, or tap Pin, to add a tab.' },
+        { id: 'settings', name: 'Settings', line: 'No account. Everything stays on the phone.' },
+      ],
+      start: 'whatif',
       App: lazy(() => import('@/components/subspot/SubspotApp')),
     },
   },

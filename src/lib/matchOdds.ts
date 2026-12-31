@@ -44,6 +44,15 @@ export function matchOdds(
   return odds
 }
 
+/** The chance of every score from 0-0 up, home side down. The last row and column are 4 or more. */
+export function scorelines(goals: [number, number]) {
+  const [home, away] = goals.map((mean) => {
+    const chances = poisson(mean)
+    return [...chances.slice(0, 4), chances.slice(4).reduce((a, b) => a + b)]
+  })
+  return home.map((p) => away.map((q) => p * q))
+}
+
 /** Never claims a chance is 0% or 100% unless it is. */
 export function percent(chance: number) {
   if (chance > 0 && chance < 0.005) return '<1%'
