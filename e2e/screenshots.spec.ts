@@ -7,6 +7,7 @@ const routes = [
   { name: 'leadership', path: '/leadership', widths: [1280, 1728, 375] },
   { name: 'vigil', path: '/projects/vigil', widths: [1280, 1728, 2560] },
   { name: 'clausify', path: '/projects/clausify', widths: [1280, 375] },
+  { name: 'subspot', path: '/projects/subspot', widths: [1024, 1280, 375] },
 ]
 
 for (const route of routes) {

@@ -107,7 +107,7 @@ float edge() {
 
 const FACE = `
 uniform sampler2D picture, label;
-uniform float cover, alpha;
+uniform float cover, alpha, focus;
 uniform vec3 paper;
 ${EDGE}
 void main() {
@@ -117,6 +117,8 @@ void main() {
   vec2 size = mix(card, flatSize, open_);
   vec2 fit = min(vec2(size.x / size.y / 1.756, 1.), vec2(1., size.y / size.x * 1.756));
   vec2 uv = (at - .5) * fit + .5;
+  // The more it is cropped, the further it moves over to what should stay in view.
+  uv.x += clamp(focus - .5, fit.x * .5 - .5, .5 - fit.x * .5);
   vec3 c = texture2D(picture, uv).rgb;
   vec4 name = texture2D(label, uv);
   c = mix(c, name.rgb, name.a * (1. - smoothstep(0., .25, open_)));
@@ -298,6 +300,8 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
         corner: { value: CORNER },
         /** How much of the picture the paper hides. */
         cover: { value: 0 },
+        /** What a narrow crop keeps in the middle, from 0 at the left of the picture to 1. */
+        focus: { value: 0.5 },
         dark: { value: 0.4 },
         alpha: { value: 1 },
       }
@@ -344,6 +348,13 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
     }
   }, [projects, count, total, tall, onLoad, invalidate])
   useEffect(() => () => strip.dispose(), [strip])
+  // A preview left half faded in would stay that way.
+  useEffect(
+    () => () => {
+      document.querySelector<HTMLElement>('[data-lands="live"]')?.style.removeProperty('opacity')
+    },
+    []
+  )
 
   const state = useRef({
     /** Where the ribbon is, in places, and how many it passes per second. */
@@ -359,6 +370,8 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
     /** The picture on the sheet that the card turns into, and whether it is the card's own. */
     first: { x: 0, y: 0, width: 1, height: 1 },
     same: true,
+    /** Corner radius of a live preview the card turns into, in px. Null for a picture. */
+    live: null as number | null,
     hover: -1,
     last: 0,
   }).current
@@ -605,13 +618,18 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
       state.sheet = measure(box, box.width >= canvas.width ? 0.12 : 0)
       // It lands as the first picture, and lifts off from the one nearest the middle.
       const middle = canvas.top + canvas.height / 2
-      const [spot] = [...page.querySelectorAll(open === null ? 'img' : '[data-lands]')]
+      const live = page.querySelector<HTMLElement>('[data-lands="live"]')
+      const spots = live ? [live] : page.querySelectorAll(open === null ? 'img' : '[data-lands]')
+      const [spot] = [...spots]
         .map((el) => ({ el, box: el.getBoundingClientRect() }))
         .map((it) => ({ ...it, off: Math.abs(it.box.top + it.box.height / 2 - middle) }))
         .sort((a, b) => a.off - b.off)
       state.same = spot?.el.hasAttribute('data-lands') ?? true
       if (spot && t < 1) state.first = measure(spot.box)
-      page.toggleAttribute('data-in-flight', t < 1 && state.same)
+      page.toggleAttribute('data-in-flight', t < 1 && state.same && !live)
+      // The live preview lies over the card, and fades in once the card is in its place.
+      state.live = live && parseFloat(getComputedStyle(live).borderRadius)
+      if (live) live.style.opacity = t < 1 ? String(Math.max(0, 1 - (1 - t) * 4)) : ''
       drawShots(page, box)
     } else strip.shots.forEach(({ mesh }) => (mesh.visible = false))
 
@@ -695,6 +713,7 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
     flyer.mesh.visible = flyer.shadow.visible = flying
     if (flying) {
       const { own } = flyer
+      own.focus.value = projects[state.picked % count].preview?.focus ?? 0.5
       const { first } = state
       const index = state.picked % count
       own.picture.value = strip.pictures[index]
@@ -703,7 +722,7 @@ function Ribbon({ projects, open, view, column, ready, onLoad, onPick }: ScenePr
       own.card.value.copy(card)
       own.flatAt.value.set(first.x, first.y)
       own.flatSize.value.set(first.width, first.height)
-      own.corner.value = CORNER + (SHOT_CORNER * unit - CORNER) * flat
+      own.corner.value = CORNER + ((state.live ?? SHOT_CORNER) * unit - CORNER) * flat
       // Another picture changes into the card's own on the way.
       own.alpha.value = state.same ? 1 : Math.min(1, (1 - t) * 4)
       own.dark.value = 0.4 * (1 - flat) * own.alpha.value

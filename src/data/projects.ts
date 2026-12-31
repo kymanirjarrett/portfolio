@@ -1,6 +1,19 @@
+import { lazy, type ComponentType } from 'react'
+
 export interface Shot {
   src: string
   alt: string
+}
+
+/** An app that runs on a phone in the project's sheet, instead of pictures. */
+export interface Preview {
+  /** For screen readers. */
+  label: string
+  /** Stands in until the app has loaded, and without JavaScript. 786 by 1704. */
+  still: Shot
+  /** How far across its card's picture the phone is, from 0 to 1. The card turns into the phone. */
+  focus: number
+  App: ComponentType
 }
 
 export interface Project {
@@ -18,6 +31,7 @@ export interface Project {
   repoUrl: string | null
   /** Pictures of it, each 2160 by 1230. The first one is also on its card. */
   shots: [Shot, ...Shot[]]
+  preview?: Preview
 }
 
 /** Every project opens at its own address. */
@@ -151,7 +165,7 @@ export const projects: Project[] = [
     kind: 'Premier League forecasts on iOS',
     description:
       'Subspot is an iOS app that forecasts the Premier League: the odds for every match, and for each club to win the title, finish in the top four, or go down.',
-    how: 'A PyTorch model estimates the goals each side should score, and a multithreaded C++ engine plays out the rest of the season 20,000 times on the phone. I tested the model on 1,722 matches, each time using only the ones before it. It beats Dixon-Coles, a standard football model, but not the closing odds of the bookmakers.',
+    how: 'A PyTorch model estimates the goals each side should score, and a multithreaded C++ engine plays out the rest of the season 20,000 times on the phone. I tested the model on 1,722 matches, each time using only the ones before it. It beats Dixon-Coles, a standard football model, but not the closing odds of the bookmakers. This is a working preview of its next design.',
     stack: [
       'Swift',
       'SwiftUI',
@@ -166,18 +180,19 @@ export const projects: Project[] = [
     repoUrl: 'https://github.com/kymanirjarrett/subspot',
     shots: [
       {
-        src: '/projects/subspot.webp',
-        alt: 'Illustration of two screens of the Subspot app',
-      },
-      {
-        src: '/projects/subspot-matches.webp',
-        alt: 'Illustration of the Subspot app listing upcoming matches with their odds',
-      },
-      {
-        src: '/projects/subspot-season.webp',
-        alt: 'Illustration of the Subspot app showing season odds for each club',
+        src: '/projects/subspot-home.webp',
+        alt: 'A landing page mockup that says See the match before it happens, with the Subspot app and a football on a pitch at dusk',
       },
     ],
+    preview: {
+      label: 'Preview of the Subspot app',
+      still: {
+        src: '/projects/subspot-what-if.webp',
+        alt: 'The What if screen: leading Arsenal 1-0 after 60 minutes, Brentford win 74% of the time',
+      },
+      focus: 0.766,
+      App: lazy(() => import('@/components/subspot/SubspotApp')),
+    },
   },
   {
     id: 'bearcat-buddies',
