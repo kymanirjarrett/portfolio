@@ -138,6 +138,16 @@ test('experience spiral keeps going after the last role, and scrolls straight ba
   await expect(page.locator('body')).not.toHaveAttribute('data-joke-reopened')
 })
 
+test('the homepage nav ends at the right edge of the page', async ({ page }) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const [end, edge] = await Promise.all([
+    nav.getByRole('button', { name: 'Open command menu' }).boundingBox(),
+    nav.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingRight)),
+  ])
+  expect(Math.abs(end!.x + end!.width - edge)).toBeLessThan(2)
+})
+
 test('the projects ribbon moves with the arrow keys, and Enter opens the card in front', async ({
   page,
 }) => {

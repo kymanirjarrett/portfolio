@@ -112,7 +112,7 @@ export default function Nav() {
           </Link>
         </Tooltip>
 
-        <div className={cn('hidden items-center gap-8', home && 'md:flex')}>
+        <div className={cn('ml-auto hidden items-center gap-8', home && 'md:flex')}>
           <ul className="flex items-center gap-7">
             {navItems.map(({ label, href }) => (
               <li key={href}>
