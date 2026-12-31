@@ -178,8 +178,8 @@ export const projects: Project[] = [
     repoUrl: 'https://github.com/kymanirjarrett/subspot',
     shots: [
       {
-        src: '/projects/subspot-scorelines.webp',
-        alt: 'The chance of every scoreline of Brentford v Arsenal, with 1-1 the likeliest at 13%',
+        src: '/projects/subspot-futures.webp',
+        alt: 'A football on a pitch where the white line splits again and again, with one path painted orange',
       },
     ],
     preview: {
