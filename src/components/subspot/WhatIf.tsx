@@ -1,9 +1,11 @@
 import { useId, useState, type CSSProperties } from 'react'
 import Tooltip from '@/components/Tooltip'
 import { clubs, type Match } from '@/data/subspot'
-import { matchOdds, percent } from '@/lib/matchOdds'
+import { percent } from '@/lib/matchOdds'
 import CountingPercent from './CountingPercent'
 import OddsBar from './OddsBar'
+import { Back, CHIP, Title } from './parts'
+import { verdict } from './verdict'
 
 type Score = [number, number]
 interface Moment {
@@ -21,21 +23,16 @@ const MOST_GOALS = 9
 const round = 'grid size-11 place-items-center rounded-full bg-[--surface] text-[22px] leading-none'
 
 /** Set a score and a minute, and see how likely each result is from there. */
-export default function WhatIf({ match }: { match: Match }) {
+export default function WhatIf({ match, onBack }: { match: Match; onBack: () => void }) {
   const [{ minute, score }, setMoment] = useState(MOMENTS[0][1])
   /** Read out after a button press. The slider reads its own value. */
   const [said, setSaid] = useState('')
   const slider = useId()
   const teams = [clubs[match.home].name, clubs[match.away].name]
 
-  const answer = (at: Moment) => {
-    const odds = matchOdds(match.goals, at.minute, at.score)
-    const likeliest = odds.result.indexOf(Math.max(...odds.result))
-    const name = ['', 'Draw', ''][likeliest] || `${teams[likeliest / 2]} win`
-    return { ...odds, likeliest, name, chance: odds.result[likeliest] }
-  }
+  const answer = (at: Moment) => verdict(match, at.minute, at.score)
   const now = answer({ minute, score })
-  const kickoff = matchOdds(match.goals).result[now.likeliest]
+  const kickoff = verdict(match).result[now.likeliest]
 
   function press(next: Moment) {
     setMoment(next)
@@ -49,7 +46,8 @@ export default function WhatIf({ match }: { match: Match }) {
 
   return (
     <>
-      <h2 className="text-[28px] font-[650] leading-tight tracking-[-0.02em]">What if</h2>
+      <Back to="Match" onClick={onBack} />
+      <Title>What if</Title>
       <p className="mt-0.5 text-[--quiet]">Data from Nov 29, 2026</p>
 
       {teams.map((team, side) => (
@@ -122,7 +120,7 @@ export default function WhatIf({ match }: { match: Match }) {
           <button
             key={name}
             type="button"
-            className="min-h-11 rounded-full bg-[--surface] px-[15px] text-[14px] font-medium"
+            className={`${CHIP} bg-[--surface]`}
             onClick={() => press(moment)}
           >
             {name}

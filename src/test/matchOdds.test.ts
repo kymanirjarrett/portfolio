@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clubs, expectedPoints, matches, places, season } from '@/data/subspot'
-import { matchOdds, percent } from '@/lib/matchOdds'
+import { matchOdds, percent, scorelines } from '@/lib/matchOdds'
 
 const match = matches.find((m) => clubs[m.home].name === 'Brentford')!
 
@@ -21,6 +21,12 @@ describe("Subspot's live odds", () => {
     expect(result.reduce((a, b) => a + b)).toBeCloseTo(1, 9)
     expect(score).toEqual([1, 1])
     expect(matchOdds(match.goals, 90, [2, 3]).score).toEqual([2, 3])
+  })
+
+  it('cover every scoreline', () => {
+    const grid = scorelines(match.goals)
+    expect(grid.flat().reduce((a, b) => a + b)).toBeCloseTo(1, 9)
+    expect(grid[1].map(percent)).toEqual(['10%', '13%', '8%', '4%', '2%'])
   })
 
   it('only call something certain when it is', () => {

@@ -5,6 +5,11 @@ export interface Shot {
   alt: string
 }
 
+export interface PreviewAppProps {
+  screen: string
+  onScreen: (id: string) => void
+}
+
 /** An app that runs on a phone in the project's sheet, instead of pictures. */
 export interface Preview {
   /** For screen readers. */
@@ -13,7 +18,10 @@ export interface Preview {
   still: Shot
   /** How far across its card's picture the phone is, from 0 to 1. The card turns into the phone. */
   focus: number
-  App: ComponentType
+  screens: { id: string; name: string; line: string }[]
+  /** The id of the screen it opens on, which the still picture shows. */
+  start: string
+  App: ComponentType<PreviewAppProps>
 }
 
 export interface Project {
@@ -191,6 +199,17 @@ export const projects: Project[] = [
         alt: 'The What if screen: leading Arsenal 1-0 after 60 minutes, Brentford win 74% of the time',
       },
       focus: 0.766,
+      screens: [
+        { id: 'home', name: 'Home', line: 'Opens on the club you follow.' },
+        { id: 'matches', name: 'Matches', line: 'One match leads. The rest stay quiet.' },
+        { id: 'match', name: 'Match', line: 'Every scoreline, and how likely it is.' },
+        { id: 'whatif', name: 'What if', line: 'Drag the minute and the odds move.' },
+        { id: 'season', name: 'Season', line: 'Change one result, and the whole table reacts.' },
+        { id: 'club', name: 'Club', line: 'All the places a club could still finish.' },
+        { id: 'more', name: 'More', line: 'Press and hold, or tap Pin, to add a tab.' },
+        { id: 'settings', name: 'Settings', line: 'No account. Everything stays on the phone.' },
+      ],
+      start: 'whatif',
       App: lazy(() => import('@/components/subspot/SubspotApp')),
     },
   },

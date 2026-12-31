@@ -13,6 +13,26 @@
   color: var(--text);
   font-family: 'Inter Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 1.4;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.subspot[data-dark] {
+  --screen: #0d0d0d;
+  --surface: #1c1c1c;
+  --text: #f5f5f5;
+  --quiet: #a3a3a3;
+  --line: #262626;
+  --draw: #4a4a4a;
+  --other: #7a7a7a;
+  --signal: #ff6b35;
+  color-scheme: dark;
+}
+.subspot option {
+  background: var(--screen);
+  color: var(--text);
 }
 .subspot :focus-visible {
   outline-color: var(--signal);
@@ -61,4 +81,76 @@
   border: 2px solid var(--text);
   border-radius: 50%;
   background: var(--screen);
+}
+
+/* Leaves room at the bottom for the tab bar, which floats over it. */
+.subspot-screen {
+  height: 100%;
+  overflow-y: auto;
+  padding: 48px 20px 116px;
+  scrollbar-width: none;
+  outline: none;
+  animation: subspot-screen 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes subspot-screen {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+
+.subspot-tabs {
+  --most: 80px;
+  --spring: 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  display: flex;
+  width: min(var(--tabs) * var(--most) + 10px, 100% - 24px);
+  padding: 5px;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  background: var(--screen);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 28px rgb(0 0 0 / 0.13);
+  transition: width var(--spring);
+}
+/* Five tabs, which is as many as fit. */
+.subspot-tabs:has(> button:nth-of-type(5)) {
+  --most: 66px;
+}
+.subspot-pill {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / var(--tabs));
+  transform: translateX(calc(100% * var(--at)));
+  border-radius: 99px;
+  background: var(--surface);
+  transition:
+    transform var(--spring),
+    width var(--spring);
+}
+.subspot[data-dark] .subspot-tabs {
+  background: #1c1c1c;
+}
+.subspot[data-dark] .subspot-pill {
+  background: #333;
+}
+.subspot-flying {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--signal);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subspot,
+  .subspot-screen,
+  .subspot-tabs,
+  .subspot-pill {
+    animation: none;
+    transition: none;
+  }
 }
