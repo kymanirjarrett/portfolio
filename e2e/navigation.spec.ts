@@ -213,6 +213,110 @@ test('a project without links shows none', async ({ page }) => {
   await expect(page.locator('[data-opens="bearcat-buddies"]')).toBeFocused()
 })
 
+test('the Subspot preview works, and keeps its arrow keys to itself', async ({ page }) => {
+  await page.goto('/projects/subspot')
+  const phone = page.getByRole('group', { name: 'Preview of the Subspot app' })
+  const minute = phone.getByRole('slider', { name: 'Minute' })
+  await expect(minute).toHaveAttribute('aria-valuetext', 'Minute 60. Brentford win 74%')
+  await expect(phone.getByText('was 32% at kickoff')).toBeVisible()
+
+  await minute.press('ArrowRight')
+  await expect(minute).toHaveValue('61')
+  await minute.press('End')
+  await expect(minute).toHaveAttribute('aria-valuetext', 'Minute 90. Brentford win 100%')
+  await minute.press('ArrowLeft')
+  await expect(page).toHaveURL(/\/projects\/subspot$/)
+
+  await phone.getByRole('button', { name: '0-1 down at 75' }).click()
+  await expect(minute).toHaveAttribute('aria-valuetext', 'Minute 75. Arsenal win 86%')
+  await phone.getByRole('button', { name: 'One goal more for Brentford' }).click()
+  await expect(phone.getByRole('status')).toContainText('1-1, minute 75. Draw')
+
+  await minute.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('every Subspot screen opens, and tabs can be pinned', async ({ page }) => {
+  await page.goto('/projects/subspot')
+  const phone = page.getByRole('group', { name: 'Preview of the Subspot app' })
+  const tabs = phone.getByRole('navigation', { name: 'App tabs' })
+  const title = phone.getByRole('heading', { level: 2 })
+
+  // From a match to its what if, and the arrow keys still stay in the phone.
+  await tabs.getByRole('button', { name: 'Matches' }).click()
+  await phone.getByRole('button', { name: /^Liverpool/ }).click()
+  await expect(title).toHaveText('LiverpoolSunderland')
+  await phone.getByRole('button', { name: 'What if?' }).click()
+  await expect(phone.getByRole('slider')).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(page).toHaveURL(/\/projects\/subspot$/)
+
+  // One result changes the table, and a club opens from it.
+  await tabs.getByRole('button', { name: 'Season' }).click()
+  const arsenal = phone.getByRole('row', { name: /^Arsenal/ })
+  await expect(arsenal).toContainText('67%−7')
+  await phone.getByRole('button', { name: 'Reset' }).click()
+  await expect(arsenal).toContainText('74%')
+  await phone.getByRole('button', { name: 'Brentford', exact: true }).click()
+  await expect(phone.getByText('5th', { exact: true })).toBeVisible()
+
+  // Pin with the button, then by holding, which replaces the fourth.
+  await tabs.getByRole('button', { name: 'More' }).click()
+  await phone.getByRole('button', { name: 'Pin What if' }).click()
+  await expect(tabs.getByRole('button')).toHaveText([
+    'Home',
+    'Matches',
+    'Season',
+    'What if',
+    'More',
+  ])
+  await phone.getByRole('button', { name: 'Club', exact: true }).click({ delay: 700 })
+  await expect(tabs.getByRole('button')).toHaveText(['Home', 'Matches', 'Season', 'Club', 'More'])
+  await expect(title).toHaveText('More')
+
+  // Your club, and dark.
+  await phone.getByRole('button', { name: 'Settings', exact: true }).click()
+  await phone.getByRole('combobox', { name: /Your club/ }).selectOption('Brentford')
+  await phone.getByRole('button', { name: 'Dark' }).click()
+  await tabs.getByRole('button', { name: 'Home' }).click()
+  await expect(title).toHaveText('Brentford')
+  await expect(phone.locator('.subspot')).toHaveCSS('background-color', 'rgb(13, 13, 13)')
+
+  // The list beside the phone.
+  await page.getByRole('button', { name: 'What if', exact: true }).click()
+  await expect(phone.getByRole('slider')).toBeVisible()
+})
+
+test('the Subspot card lands on its phone, and flies back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/projects/subspot', { waitUntil: 'networkidle' })
+  await expect(page.locator('[data-testid="project-ribbon"][data-ready]')).toBeVisible()
+  const phone = page.getByRole('group', { name: 'Preview of the Subspot app' })
+  await expect(phone).toHaveCSS('opacity', '1')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // It is now the middle card. Let the ribbon settle before aiming at it.
+  await page.waitForTimeout(2500)
+  await page.mouse.click(640, 360)
+  await expect(phone).toHaveCSS('opacity', '1', { timeout: 15_000 })
+  await expect(phone.getByRole('slider')).toBeVisible()
+})
+
+test('a small screen scrolls past the Subspot phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/projects/subspot')
+  const phone = page.getByRole('group', { name: 'Preview of the Subspot app' })
+  await phone.getByRole('slider').scrollIntoViewIfNeeded()
+  const box = (await phone.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, 300)
+  const top = async () => (await phone.boundingBox())!.y
+  const before = await top()
+  await page.mouse.wheel(0, -2000)
+  await page.waitForTimeout(300)
+  await page.mouse.wheel(0, -2000)
+  await expect.poll(top).toBeGreaterThan(before)
+})
+
 test('a page plays out before the next one arrives', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/projects', { waitUntil: 'networkidle' })
@@ -227,7 +331,14 @@ test('a page plays out before the next one arrives', async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-for (const path of ['/', '/experience', '/projects', '/projects/vigil', '/leadership']) {
+for (const path of [
+  '/',
+  '/experience',
+  '/projects',
+  '/projects/vigil',
+  '/projects/subspot',
+  '/leadership',
+]) {
   test(`${path} is readable without JavaScript and hydrates cleanly`, async ({ page }) => {
     const html = await (await page.request.get(path)).text()
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
