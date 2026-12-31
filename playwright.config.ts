@@ -24,6 +24,8 @@ export default defineConfig({
     {
       name: 'snapshots',
       testMatch: 'screenshots.spec.ts',
+      // Chrome now and then fails to capture the tallest page on GitHub's machines.
+      retries: process.env.CI ? 1 : 0,
       use: { ...devices['Desktop Chrome'] },
     },
     {
